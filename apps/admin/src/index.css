@@ -1,0 +1,453 @@
+/* ============================================================================
+   INDEX.CSS — ГЛОБАЛЬНЫЕ СТИЛИ И ПЕРЕМЕННЫЕ
+   ============================================================================ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@source "../../../packages/ui/src";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Отключаем стрелочки для Firefox */
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+/* Отключаем стрелочки для Chrome, Safari, Edge и Opera */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   CSS ПЕРЕМЕННЫЕ (ДИЗАЙН-СИСТЕМА)
+   ───────────────────────────────────────────────────────────────────────── */
+@theme {
+    /* Основные цвета */
+    --color-primary: #f5f5f5;
+    --color-border: rgba(0, 0, 0, 0.12);
+    --color-border2: rgba(0, 0, 0, 0.08);
+
+    /* Акцентные цвета */
+    --color-accent: #0062ca;
+    --color-accent2: #2ecc71;
+    --color-danger: #ff4f6e;
+    --color-cream: #f7f3e9;
+    --color-forest: #14261b;
+    --color-clay: #bc6c44;
+
+    /* Текст */
+    --color-text: #333333;
+    --color-muted: #777777;
+    --color-label: #666666;
+
+    /* Компоненты */
+    --color-input-bg: #fafafa;
+    --color-r: 12px;
+
+    /* Типография */
+    --color-font-size-header: 32px;
+    --color-font-size-body: 16px;
+    --color-font-size-etc: 18px;
+    --color-font: 'Monaco';
+    --color-font2: 'Helvetica Neue', 'Helvetica';
+
+    /* Цветовые вариации */
+    --color-accent-light: #e6f2ff;
+    --color-accent-dark: #0047a3;
+    --color-accent2-light: #e8f8f0;
+    --color-accent2-dark: #1fa855;
+    --color-danger-light: #ffe6ed;
+    --color-danger-dark: #d63855;
+
+    /* Семантические цвета */
+    --color-success: #10b981;
+    --color-success-light: #d1fae5;
+    --color-success-dark: #047857;
+
+    --color-warning: #f59e0b;
+    --color-warning-light: #fef3c7;
+    --color-warning-dark: #d97706;
+
+    --color-info: #3b82f6;
+    --color-info-light: #dbeafe;
+    --color-info-dark: #1d4ed8;
+
+    /* Оттенки серого */
+    --color-gray-50: #f9fafb;
+    --color-gray-100: #f3f4f6;
+    --color-gray-200: #e5e7eb;
+    --color-gray-300: #d1d5db;
+    --color-gray-400: #9ca3af;
+    --color-gray-500: #6b7280;
+
+    /* --- ЭСТЕТИКА APPLE / IPHONE --- */
+    /* Фирменная палитра iOS (System Colors) */
+    --color-blue: #007aff;        /* Классический синий iOS */
+    --color-green: #34c759;       /* Яркий зеленый */
+    --color-indigo: #5856d6;      /* Индиго / фиолетовый */
+    --color-orange: #ff9500;      /* Системный оранжевый */
+    --color-pink: #ff2d55;        /* Насыщенный розовый */
+    --color-purple: #af52de;      /* Пурпурный */
+    --color-red: #ff3b30;         /* Фирменный красный */
+    --color-teal: #30b0c7;        /* Бирюзовый */
+    --color-yellow: #ffcc00;      /* Теплый желтый */
+    /* Премиальные цвета корпусов (iPhone Pro Titanium & Matte) */
+    --color-space-black: #1c1c1e; /* Космический черный */
+    --color-graphite: #4b4a48;    /* Графит */
+    --color-silver: #f2f2f7;      /* Серебро (светло-серый iOS) */
+    --color-gold: #f4e0c8;        /* Благородное золото */
+    --color-natural-titanium: #a6a19a; /* Натуральный титан */
+    --color-desert-titanium: #cbb9a8;  /* Пустынный титан (iPhone 16 Pro) */
+    --color-deep-purple: #3b334a; /* Глубокий пурпурный (14 Pro) */
+    --color-sierra-blue: #a7c1d7; /* Небесно-голубой (13 Pro) */
+    --color-midnight: #1a222d;    /* Темная ночь (глубокий сине-черный) */
+    /* Пастельные цвета базовых iPhone (15 / 16) */
+    --color-pastel-pink: #fbe0e3;  /* Нежно-розовый */
+    --color-pastel-yellow: #fef0be;/* Лимонный пастельный */
+    --color-pastel-green: #d1f1e1; /* Мятный / Зеленый чай */
+    --color-pastel-blue: #d2e4f9;  /* Размытый голубой */
+    --color-ultramarine: #3b5ba5;  /* Ультрамарин (iPhone 16) */
+    --color-teal-bright: #89cfd3;  /* Насыщенный бирюзовый (iPhone 16) */
+    /* Системный размытый фон и поверхности (Dark/Light режимы) */
+    --color-bg-grouped: #f2f2f7;    /* Стандартный фон настроек iOS */
+    --color-card-light: #ffffff;    /* Белая плашка под контент */
+    --color-card-dark: #1c1c1e;     /* Темная плашка в Dark Mode */
+    /* Эффекты */
+    --color-overlay: rgba(0, 0, 0, 0.5);
+    --color-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ОБЩАЯ СТРУКТУРА ПРИЛОЖЕНИЯ
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+    .muted {
+        color: var(--color-muted);
+        font-family: var(--color-font2);
+        font-size: var(--color-font-size-etc);
+        margin: 0;
+        padding: 13px;
+    }
+
+    /* ─────────────────────────────────────────────────────────────────────────
+       КНОПКИ
+       ───────────────────────────────────────────────────────────────────────── */
+
+    /* Основная кнопка (создание, добавление, вход) */
+    .btn-accent {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        font-family: var(--color-font2);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
+        background: linear-gradient(180deg, #007aff 0%, #0058bd 100%);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 16px;
+        margin: 0;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        box-shadow: 0 2px 8px rgba(0, 122, 255, 0.28);
+    }
+
+    .btn-accent:hover:not(:disabled) {
+        opacity: 0.92;
+    }
+
+    .btn-accent:active:not(:disabled) {
+        transform: scale(0.985);
+    }
+
+    .btn-accent:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    /* Кнопка опасного действия (удаление) */
+    .btn-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        font-family: var(--color-font2);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: linear-gradient(180deg, var(--color-danger) 0%, var(--color-danger-dark) 100%);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 16px;
+        margin: 0;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        box-shadow: 0 2px 8px rgba(255, 59, 48, 0.25);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+        opacity: 0.9;
+    }
+
+    .btn-danger:active:not(:disabled) {
+        transform: scale(0.985);
+    }
+
+    .btn-danger:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    /* Кнопка успеха (скачивание, экспорт) */
+    .btn-accent2 {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        font-family: var(--color-font2);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: linear-gradient(180deg, var(--color-accent2) 0%, var(--color-accent2-dark) 100%);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 16px;
+        margin: 0;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        box-shadow: 0 2px 8px rgba(46, 204, 113, 0.25);
+    }
+
+    .btn-accent2:hover:not(:disabled) {
+        opacity: 0.9;
+    }
+
+    .btn-accent2:active:not(:disabled) {
+        transform: scale(0.985);
+    }
+
+    .btn-accent2:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    /* Информационная кнопка (доп. действия) */
+    .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        font-family: var(--color-font2);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: linear-gradient(180deg, var(--color-info) 0%, var(--color-info-dark) 100%);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 16px;
+        margin: 0;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+        opacity: 0.9;
+    }
+
+    .btn-outline:active:not(:disabled) {
+        transform: scale(0.985);
+    }
+
+    .btn-outline:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    /* Кнопка предупреждения (осторожно, замена) */
+    .btn-warning {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        font-family: var(--color-font2);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: linear-gradient(180deg, var(--color-warning) 0%, var(--color-warning-dark) 100%);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 16px;
+        margin: 0;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-warning:hover:not(:disabled) {
+        opacity: 0.9;
+    }
+
+    .btn-warning:active:not(:disabled) {
+        transform: scale(0.985);
+    }
+
+    .btn-warning:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+}
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    html {
+        @apply font-sans;
+    }
+}

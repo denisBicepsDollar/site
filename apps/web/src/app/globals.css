@@ -1,0 +1,109 @@
+@import "../siteplane/system/styles/base.css";
+@import "tw-animate-css";
+@source "../";
+
+:root,
+:is(.light, [data-theme="light"]) {
+  --sp-rw-bg-accent: var(--color-forest);
+}
+
+@theme {
+  --color-cream: #f7f3e9;
+  --color-parchment: #efead9;
+  --color-sand: #e2d9c3;
+  --color-forest: #14261b;
+  --color-pine: #1d382a;
+  --color-leaf: #3e5d46;
+  --color-sage: #9cae8e;
+  --color-mist: #cbd6bf;
+  --color-clay: #bc6c44;
+  --color-clay-dark: #a25836;
+  --color-ink: #232b25;
+
+  --animate-marquee: marquee 34s linear infinite;
+  --animate-rotate-slow: rotate-slow 18s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes rotate-slow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-cream text-ink font-sans antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  @apply bg-clay text-cream;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #efe9da;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3e5d46;
+  border-radius: 8px;
+  border: 2px solid #efe9da;
+}
+
+/* Гигантские контурные слова-водяные знаки */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgb(20 38 27 / 0.16);
+}
+
+.text-outline-cream {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgb(247 243 233 / 0.22);
+}
+
+/* Плёночное зерно поверх сайта */
+.grain {
+  position: fixed;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.vertical-rl {
+  writing-mode: vertical-rl;
+}
+.sp-base-input {
+  background-color: #ffffff;
+}
