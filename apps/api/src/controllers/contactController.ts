@@ -1,47 +1,119 @@
-import type {Request, Response} from "express";
-import {desc} from "drizzle-orm";
+import type { Request, Response } from "express";
+import { desc } from "drizzle-orm";
 import db from "@/db/index";
-import {contactsInMessages} from "@drizzle/schema";
+import { messagesInMessages } from "@drizzle/schema";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export interface ContactMessagePayload {
+  name?: string;
+  email?: string;
+  phone?: string;
+  message?: string;
+}
+
+export interface ContactMessageValidationError {
+  code: "VALIDATION_ERROR";
+  message: string;
+  fields: Record<string, string>;
+}
+
+function cleanString(value: unknown, maxLength: number): string {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+/**
+ * Проверка обращения из формы «Связаться с нами».
+ * Сообщение обязательно, а для ответа нужен email или телефон.
+ */
+export function validateContactMessage(payload: ContactMessagePayload):
+  | { ok: true; values: { name: string | null; email: string | null; phone: string | null; message: string } }
+  | { ok: false; error: ContactMessageValidationError } {
+  const name = cleanString(payload.name, 120);
+  const email = cleanString(payload.email, 254);
+  const phone = cleanString(payload.phone, 40);
+  const message = cleanString(payload.message, 5000);
+
+  const fields: Record<string, string> = {};
+
+  if (!message) {
+    fields.message = "Напишите сообщение";
+  } else if (message.length < 5) {
+    fields.message = "Сообщение слишком короткое";
+  }
+
+  if (!email && !phone) {
+    fields.contact = "Укажите email или телефон, чтобы мы могли ответить";
+  }
+
+  if (email && !EMAIL_RE.test(email)) {
+    fields.email = "Укажите корректный email";
+  }
+
+  if (phone) {
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      fields.phone = "Укажите корректный номер телефона";
+    }
+  }
+
+  // Имя необязательно, но если указано — не короче двух символов.
+  if (name && name.length < 2) {
+    fields.name = "Укажите имя (минимум 2 символа)";
+  }
+
+  if (Object.keys(fields).length > 0) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: Object.values(fields)[0] ?? "Проверьте данные обращения",
+        fields,
+      },
+    };
+  }
+
+  return {
+    ok: true,
+    values: {
+      name: name || null,
+      email: email || null,
+      phone: phone || null,
+      message,
+    },
+  };
+}
 
 export async function listAdmin(_req: Request, res: Response) {
   const rows = await db
     .select({
-      id: contactsInMessages.id,
-      name: contactsInMessages.name,
-      email: contactsInMessages.email,
-      phone: contactsInMessages.phone,
-      message: contactsInMessages.message,
-      createdAt: contactsInMessages.createdAt,
+      id: messagesInMessages.id,
+      name: messagesInMessages.name,
+      email: messagesInMessages.email,
+      phone: messagesInMessages.phone,
+      message: messagesInMessages.message,
+      createdAt: messagesInMessages.createdAt,
     })
-    .from(contactsInMessages)
-    .orderBy(desc(contactsInMessages.createdAt), desc(contactsInMessages.id));
+    .from(messagesInMessages)
+    .orderBy(desc(messagesInMessages.createdAt), desc(messagesInMessages.id));
 
-  return res.status(200).json({data: rows});
+  return res.status(200).json({ data: rows });
 }
 
 export async function create(req: Request, res: Response) {
-  const body = req.body ?? {};
-  const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
-  const email = typeof body.email === "string" ? body.email.trim().slice(0, 254) : "";
-  const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 40) : "";
-  const message = typeof body.message === "string" ? body.message.trim().slice(0, 5000) : "";
+  const validated = validateContactMessage((req.body ?? {}) as ContactMessagePayload);
 
-  if (!message) {
-    return res.status(400).json({code: "VALIDATION_ERROR", message: "Укажите сообщение"});
-  }
-  if (!email && !phone) {
-    return res.status(400).json({code: "VALIDATION_ERROR", message: "Укажите email или телефон"});
-  }
-  if (email && !EMAIL_RE.test(email)) {
-    return res.status(400).json({code: "VALIDATION_ERROR", message: "Некорректный email"});
+  if (validated.ok === false) {
+    return res.status(400).json(validated.error);
   }
 
   const [contact] = await db
-    .insert(contactsInMessages)
-    .values({name: name || null, email: email || null, phone: phone || null, message})
-    .returning({id: contactsInMessages.id, createdAt: contactsInMessages.createdAt});
+    .insert(messagesInMessages)
+    .values(validated.values)
+    .returning({
+      id: messagesInMessages.id,
+      createdAt: messagesInMessages.createdAt,
+    });
 
-  return res.status(201).json({status: "ok", data: contact});
+  return res.status(201).json({ status: "ok", data: contact });
 }

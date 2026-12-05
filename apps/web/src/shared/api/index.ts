@@ -1,4 +1,9 @@
 export {
+  sendContactMessage,
+  type ContactMessagePayload,
+  type ContactMessageResult,
+} from "./contacts";
+export {
   calculateDeliveryTariffs,
   type DeliveryTariff,
   type DeliveryTariffsResponse,
