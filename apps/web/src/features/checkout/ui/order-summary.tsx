@@ -6,7 +6,6 @@ import {
   CreditCard,
   MapPin,
   Package,
-  Printer,
   Truck,
 } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
@@ -231,19 +230,6 @@ export function OrderSummary({ order, className }: OrderSummaryProps) {
               </CardContent>
             </Card>
 
-            <Card density="compact">
-              <CardContent>
-                <Button
-                  type="button"
-                  className="w-full gap-2"
-                  variant="ghost"
-                  onClick={() => window.print()}
-                >
-                  <Printer className="size-4" aria-hidden="true" />
-                  Распечатать заказ
-                </Button>
-              </CardContent>
-            </Card>
           </div>
         </div>
 

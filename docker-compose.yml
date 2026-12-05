@@ -43,6 +43,7 @@ services:
       LOG_LEVEL: info
       CONNECTION_STRING: postgres://${POSTGRES_USER:?USER is required}:${POSTGRES_PASSWORD:?PASSWORD is required}@db:5432/${POSTGRES_DB:?DB is required}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+      POCHTA_FROM_INDEX: ${POCHTA_FROM_INDEX:-243020}
     volumes:
       - ./shop:/app/shop
       - ./storage:/app/src/storage

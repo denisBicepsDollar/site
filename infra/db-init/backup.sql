@@ -10,7 +10,7 @@ CREATE SCHEMA IF NOT EXISTS "orders";
 CREATE SCHEMA IF NOT EXISTS "products";
 CREATE SCHEMA IF NOT EXISTS "users";
 
-CREATE TABLE IF NOT EXISTS "messages"."contacts" (
+CREATE TABLE IF NOT EXISTS "messages"."messages" (
     "id" serial PRIMARY KEY,
     "name" text,
     "email" text,
@@ -18,6 +18,16 @@ CREATE TABLE IF NOT EXISTS "messages"."contacts" (
     "message" text NOT NULL,
     "created_at" timestamp with time zone DEFAULT now()
 );
+
+-- Совместимость со старыми базами: раньше обращения лежали в messages.contacts.
+DO $$
+BEGIN
+    IF to_regclass('"messages"."contacts"') IS NOT NULL
+        AND to_regclass('"messages"."messages"') IS NULL THEN
+        ALTER TABLE "messages"."contacts" RENAME TO "messages";
+    END IF;
+END
+$$;
 
 CREATE TABLE IF NOT EXISTS "orders"."orders" (
     "id" serial PRIMARY KEY,

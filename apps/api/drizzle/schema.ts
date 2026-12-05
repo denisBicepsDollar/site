@@ -7,7 +7,7 @@ export const products = pgSchema("products");
 export const users = pgSchema("users");
 
 
-export const contactsInMessages = messages.table("contacts", {
+export const messagesInMessages = messages.table("messages", {
 	id: serial().primaryKey(),
 	name: text(),
 	email: text(),

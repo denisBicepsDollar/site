@@ -609,13 +609,18 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     assert.equal(msgBody.data[0]?.name, "Елена");
   });
 
-  it("hides Messages and Settings from the admin sidebar navigation config", async () => {
+  it("exposes Messages in the admin sidebar navigation config and keeps Settings hidden", async () => {
     const navPath = join(rootDir, "apps/admin/src/widgets/sidebar/config/navigation.ts");
     const {dashboardNavigation} = await import(navPath) as {
       dashboardNavigation: Array<{to: string; label: string}>;
     };
     const paths = dashboardNavigation.map((item) => item.to);
-    assert.deepEqual(paths, ["/dashboard/products", "/dashboard/orders"]);
+    assert.deepEqual(paths, [
+      "/dashboard/products",
+      "/dashboard/orders",
+      "/dashboard/messages",
+    ]);
+    assert.ok(!paths.some((path) => path.startsWith("/dashboard/settings")));
   });
 
   it("comments out notifications, restores UI button CSS layers, and isolates AccessControl state across routes", () => {

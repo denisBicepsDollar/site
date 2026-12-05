@@ -398,4 +398,64 @@ describe("Order API & Service & Repo integration", () => {
     assert.ok("salesCount" in captured[1]);
     assert.deepEqual(captured[2], {status: "cancelled"});
   });
+
+  it("allows stepping the order one stage back and rejects skipping stages", () => {
+    // Шаг назад на один этап разрешён.
+    assert.equal(orderService.canTransitionStatus("shipped", "processing"), true);
+    assert.equal(orderService.canTransitionStatus("confirmed", "new"), true);
+    // Шаг вперёд на один этап по-прежнему разрешён.
+    assert.equal(orderService.canTransitionStatus("processing", "shipped"), true);
+    // Прыжки через этап запрещены в обе стороны.
+    assert.equal(orderService.canTransitionStatus("new", "processing"), false);
+    assert.equal(orderService.canTransitionStatus("shipped", "confirmed"), false);
+    // Завершённый заказ можно вернуть на предыдущий этап, если статус поставили ошибочно.
+    assert.equal(orderService.canTransitionStatus("completed", "shipped"), true);
+    // Отменённый заказ вернуть назад нельзя.
+    assert.equal(orderService.canTransitionStatus("cancelled", "new"), false);
+
+    assert.deepEqual(orderService.getStatusTransitionSources("processing"), ["confirmed", "shipped"]);
+    assert.deepEqual(orderService.getStatusTransitionSources("new"), ["confirmed"]);
+  });
+
+  it("does not restore inventory when the order is moved a stage back", async () => {
+    const captured: Array<Record<string, unknown>> = [];
+    const tx = {
+      select() {
+        return {
+          from() {
+            return {
+              where() {
+                return {
+                  for() {
+                    return Promise.resolve([{id: 43, status: "shipped"}]);
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+      update() {
+        return {
+          set(values: Record<string, unknown>) {
+            captured.push(values);
+            return {where: () => Promise.resolve()};
+          },
+        };
+      },
+    };
+
+    (db as unknown as {transaction: unknown}).transaction = async (callback: (transaction: unknown) => Promise<unknown>) => callback(tx);
+
+    const result = await orderRepo.updateAdminOrderStatus(43, "processing", ["confirmed", "shipped"]);
+    assert.deepEqual(result, {kind: "updated"});
+    // Только смена статуса, без операций со складом.
+    assert.equal(captured.length, 1);
+    assert.deepEqual(captured[0], {status: "processing"});
+
+    // Из статуса, не входящего в допустимые, переход отклоняется.
+    const conflict = await orderRepo.updateAdminOrderStatus(43, "processing", ["new"]);
+    assert.equal(conflict.kind, "conflict");
+    assert.equal(captured.length, 1);
+  });
 });

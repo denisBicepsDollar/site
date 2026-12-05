@@ -1,7 +1,7 @@
 import {useMemo} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useNavigate, useParams} from "react-router-dom";
-import {CalendarDays, MessageSquareText, Printer} from "lucide-react";
+import {CalendarDays, ChevronLeft, MessageSquareText, Printer} from "lucide-react";
 import {StatusBadge} from "@/shared/ui/display/status-badge.tsx";
 import {CustomerPaymentCard} from "@/features/orders/detail/components/customer-card.tsx";
 import {DeliveryCard} from "@/features/orders/detail/components/delivery-card.tsx";
@@ -19,15 +19,11 @@ const ORDER_STEPS = [
     {title: "Завершён", description: "Заказ получен клиентом"},
 ];
 
-const STATUS_STEP: Record<string, number> = {
-    new: 0,
-    confirmed: 1,
-    processing: 2,
-    shipped: 3,
-    completed: 4,
-};
+const ORDER_STATUS_FLOW: AdminOrderStatus[] = ["new", "confirmed", "processing", "shipped", "completed"];
 
-const NEXT_STATUS: AdminOrderStatus[] = ["confirmed", "processing", "shipped", "completed"];
+const STATUS_STEP: Record<string, number> = Object.fromEntries(
+    ORDER_STATUS_FLOW.map((status, index) => [status, index]),
+);
 
 export function OrderPage() {
     const {id} = useParams();
@@ -70,7 +66,9 @@ export function OrderPage() {
     }
 
     const canAdvance = !cancelled && !completed && step < ORDER_STEPS.length - 1;
-    const nextStatus = NEXT_STATUS[step];
+    const canStepBack = !cancelled && step > 0;
+    const nextStatus = ORDER_STATUS_FLOW[step + 1];
+    const previousStatus = canStepBack ? ORDER_STATUS_FLOW[step - 1] : undefined;
     const itemsTotal = order.items.reduce((sum, item) => sum + item.quantity * item.price, 0);
     const orderTotal = order.summary.totalPrice || itemsTotal + order.deliveryPrice;
 
@@ -95,6 +93,19 @@ export function OrderPage() {
                         onClick: () => window.print(),
                         className: "border-black/[0.08] bg-white text-[#007AFF] hover:bg-[#F2F2F7] dark:border-white/[0.1] dark:bg-[#2C2C2E] dark:text-[#0A84FF] dark:hover:bg-[#3A3A3C]",
                     },
+                    ...(canStepBack && previousStatus ? [{
+                        id: "previous",
+                        label: "Предыдущий этап",
+                        icon: ChevronLeft,
+                        disabled: statusMutation.isPending,
+                        onClick: () => statusMutation.mutate(previousStatus),
+                        className: "border-black/[0.08] bg-white text-[#007AFF] hover:bg-[#F2F2F7] dark:border-white/[0.1] dark:bg-[#2C2C2E] dark:text-[#0A84FF] dark:hover:bg-[#3A3A3C]",
+                        confirm: {
+                            title: "Вернуть заказ на предыдущий этап?",
+                            description: `Новый статус: «${ORDER_STEPS[step - 1]?.title}».`,
+                            actionLabel: "Вернуть назад",
+                        },
+                    }] : []),
                     ...(canAdvance && nextStatus ? [{
                         id: "next",
                         label: "Следующий этап",
