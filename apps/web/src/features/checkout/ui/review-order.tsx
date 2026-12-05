@@ -156,19 +156,45 @@ export function ReviewOrder() {
         )}
 
         <Card variant="subtle" density="compact">
-          <CardContent className="flex items-start gap-3">
-            <Checkbox
-              id="agreeTerms"
-              checked={agreeToTerms}
-              onCheckedChange={(checked) => setAgreeToTerms(checked === true)}
-            />
-            <Label
-              htmlFor="agreeTerms"
-              className="text-sm leading-relaxed cursor-pointer"
-            >
-              Я согласен с условиями обработки персональных данных и оформления
-              заказа
-            </Label>
+          <CardContent className="flex flex-col gap-2">
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="agreeTerms"
+                checked={agreeToTerms}
+                onCheckedChange={(checked) => setAgreeToTerms(checked === true)}
+              />
+              <span className="text-sm leading-relaxed">
+                <Label
+                  htmlFor="agreeTerms"
+                  className="cursor-pointer"
+                >
+                  Я согласен с{" "}
+                </Label>
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-forest underline underline-offset-2 hover:text-clay"
+                >
+                  политикой конфиденциальности
+                </Link>{" "}
+                и{" "}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-forest underline underline-offset-2 hover:text-clay"
+                >
+                  пользовательским соглашением
+                </Link>
+              </span>
+            </div>
+            {!agreeToTerms && (
+              <p className="pl-7 text-xs text-muted-foreground">
+                Поставьте отметку, чтобы подтвердить заказ. Документы откроются
+                в новой вкладке.
+              </p>
+            )}
           </CardContent>
         </Card>
       </CardContent>

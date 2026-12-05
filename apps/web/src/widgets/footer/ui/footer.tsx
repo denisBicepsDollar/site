@@ -33,6 +33,11 @@ const CUSTOMER_LINKS = [
   { label: "Контакты", href: "/contact" },
 ];
 
+const LEGAL_LINKS = [
+  { label: "Политика конфиденциальности", href: "/privacy" },
+  { label: "Пользовательское соглашение", href: "/terms" },
+];
+
 export function Footer() {
   return (
     <footer
@@ -156,8 +161,20 @@ export function Footer() {
       </div>
 
       <div className="border-t border-cream/10">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-5 py-6 text-[12px] text-cream/50 md:px-10">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-5 py-6 text-[12px] text-cream/50 md:flex-row md:flex-wrap md:items-center md:justify-between md:px-10">
           <p>© 2026 Цветочная лавка «Зеленые усы»</p>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {LEGAL_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="underline-offset-4 transition-colors hover:text-cream hover:underline"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <p>г. Новозыбков · Почта России и СДЭК</p>
         </div>
       </div>
