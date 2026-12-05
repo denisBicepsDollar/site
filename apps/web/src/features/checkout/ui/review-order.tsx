@@ -58,6 +58,7 @@ export function ReviewOrder() {
     agreeToTerms,
     isSubmitting,
     cartItems,
+    deliveryMeta,
   });
 
   const shippingResolution = resolveShippingLeaf(selectedShippingPath);

@@ -1,1 +1,1 @@
-export { RussianPost, type RussianPostAddressData } from "./russian-post";
+export { RussianPost } from "./russian-post";

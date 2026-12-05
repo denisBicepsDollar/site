@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, MapPin, Package, Search, Truck } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
+import { AlertCircle, Check, MapPin, Loader2, Package, Truck } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
 import {
   Card,
   CardAction,
@@ -12,408 +11,190 @@ import {
   CardHeader,
   CardMedia,
   CardTitle,
-  CardTitleMeta,
 } from "@/shared/ui/card";
+import { Radio, RadioGroup } from "@/shared/ui/radio-group";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/shared/ui/input-group";
+  formatDeliveryTerm,
+  getDeliveryTariffsForType,
+  useOrderStore,
+} from "@/entities/order";
+import { Field, FieldLabel } from "@/shared/ui/field";
+import { Input } from "@/shared/ui/input";
 import { cn } from "@/siteplane/system/utils/cn";
 
-export interface RussianPostAddressData {
-  indexTo?: string;
-  regionTo?: string;
-  areaTo?: string;
-  cityTo?: string;
-  addressTo?: string;
-  pvzType?: string;
-  cashOfDelivery?: number;
-  sumoc?: number;
-  schedule?: string;
-  estimatedTime?: string;
-  [key: string]: unknown;
-}
+export type RussianPostDeliveryType = "pickup_post_office" | "courier";
 
 interface RussianPostProps {
-  onSelectAddress?: (data: RussianPostAddressData) => void;
-  selectedType?: "pickup_post_office" | "courier";
-  selectedTariffId?: string;
-  cityHint?: string;
-  postalCodeHint?: string;
-  addressHint?: string;
-  selectedOfficeCode?: string | null;
+  selectedType?: RussianPostDeliveryType;
 }
 
-interface StubPostOffice {
-  indexTo: string;
-  regionTo: string;
-  cityTo: string;
-  addressTo: string;
-  schedule: string;
-  zoneMarkupRub: number;
-  standardDays: string;
-  firstClassDays: string;
-}
-
-const STUB_POST_OFFICES: StubPostOffice[] = [
-  {
-    indexTo: "101000",
-    regionTo: "г Москва",
-    cityTo: "Москва",
-    addressTo: "ул Мясницкая, д 26А, стр 1",
-    schedule: "Пн–Вс 08:00–22:00",
-    zoneMarkupRub: 0,
-    standardDays: "3–5 рабочих дней",
-    firstClassDays: "1–3 рабочих дня",
-  },
-  {
-    indexTo: "119019",
-    regionTo: "г Москва",
-    cityTo: "Москва",
-    addressTo: "ул Новый Арбат, д 2",
-    schedule: "Пн–Сб 09:00–21:00",
-    zoneMarkupRub: 0,
-    standardDays: "3–5 рабочих дней",
-    firstClassDays: "1–3 рабочих дня",
-  },
-  {
-    indexTo: "190000",
-    regionTo: "г Санкт-Петербург",
-    cityTo: "Санкт-Петербург",
-    addressTo: "ул Почтамтская, д 9",
-    schedule: "Пн–Вс 08:00–21:00",
-    zoneMarkupRub: 40,
-    standardDays: "4–6 рабочих дней",
-    firstClassDays: "2–3 рабочих дня",
-  },
-  {
-    indexTo: "243020",
-    regionTo: "Брянская обл",
-    cityTo: "Новозыбков",
-    addressTo: "ул Первомайская, д 12",
-    schedule: "Пн–Сб 08:00–19:00",
-    zoneMarkupRub: -50,
-    standardDays: "1–3 рабочих дня",
-    firstClassDays: "1–2 рабочих дня",
-  },
-  {
-    indexTo: "420111",
-    regionTo: "Респ Татарстан",
-    cityTo: "Казань",
-    addressTo: "ул Кремлёвская, д 8",
-    schedule: "Пн–Сб 08:00–20:00",
-    zoneMarkupRub: 60,
-    standardDays: "4–7 рабочих дней",
-    firstClassDays: "2–4 рабочих дня",
-  },
-  {
-    indexTo: "620014",
-    regionTo: "Свердловская обл",
-    cityTo: "Екатеринбург",
-    addressTo: "пр-кт Ленина, д 39",
-    schedule: "Пн–Вс 08:00–20:00",
-    zoneMarkupRub: 90,
-    standardDays: "5–8 рабочих дней",
-    firstClassDays: "3–4 рабочих дня",
-  },
-  {
-    indexTo: "630099",
-    regionTo: "Новосибирская обл",
-    cityTo: "Новосибирск",
-    addressTo: "ул Советская, д 33",
-    schedule: "Пн–Сб 08:00–20:00",
-    zoneMarkupRub: 130,
-    standardDays: "6–9 рабочих дней",
-    firstClassDays: "3–5 рабочих дней",
-  },
-];
-
-function formatRub(amount: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+const formatPrice = (price: number) =>
+  new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
     maximumFractionDigits: 0,
-  }).format(amount);
-}
+  }).format(price);
 
-function getTariffBaseRub(tariffId?: string): number {
-  if (tariffId === "first_class") return 490;
-  if (tariffId === "courier") return 650;
-  return 320;
-}
-
-declare global {
-  interface Window {
-    callbackAddress?: (data: RussianPostAddressData) => void;
-    ecomStartWidget?: (config: {
-      id: string;
-      callbackFunction: (data: RussianPostAddressData) => void;
-      containerId: string;
-    }) => void;
-  }
-}
-
+/**
+ * Расчёт и выбор тарифа Почты России.
+ * Цены и сроки приходят из API `/api/v1/delivery/tariffs` (tariff.pochta.ru),
+ * индекс получателя берётся из подсказок DaData при вводе адреса.
+ */
 export function RussianPost({
-  onSelectAddress,
   selectedType = "pickup_post_office",
-  selectedTariffId,
-  cityHint,
-  postalCodeHint,
-  addressHint,
-  selectedOfficeCode,
 }: RussianPostProps) {
-  const widgetRef = useRef<HTMLDivElement | null>(null);
-  const callbackRef = useRef(onSelectAddress);
-  callbackRef.current = onSelectAddress;
-
-  const widgetId = process.env.NEXT_PUBLIC_POCHTA_WIDGET_ID ?? "";
-  const [searchQuery, setSearchQuery] = useState("");
-  const [localSelectedIndex, setLocalSelectedIndex] = useState<string | null>(
-    selectedOfficeCode ?? null,
+  const shippingAddress = useOrderStore((state) => state.shippingAddress);
+  const deliveryMeta = useOrderStore((state) => state.deliveryMeta);
+  const deliveryCalculation = useOrderStore(
+    (state) => state.deliveryCalculation,
   );
-  const [courierApplied, setCourierApplied] = useState(false);
+  const calculateDelivery = useOrderStore((state) => state.calculateDelivery);
+  const selectDeliveryTariff = useOrderStore(
+    (state) => state.selectDeliveryTariff,
+  );
+  const handleAddressChange = useOrderStore(
+    (state) => state.handleAddressChange,
+  );
 
+  const postalCode = shippingAddress.postalCode.trim();
+  const hasPostalCode = /^\d{6}$/.test(postalCode);
+
+  const isCourier = selectedType === "courier";
+  const tariffs = useMemo(
+    () => getDeliveryTariffsForType(deliveryCalculation.tariffs, selectedType),
+    [deliveryCalculation.tariffs, selectedType],
+  );
+
+  // Пересчитываем, когда известен индекс или когда переключили способ.
+  const lastRequested = useRef<string | null>(null);
   useEffect(() => {
-    if (selectedOfficeCode !== undefined) {
-      setLocalSelectedIndex(selectedOfficeCode);
-    }
-  }, [selectedOfficeCode]);
+    const key = `${postalCode}:${selectedType}`;
+    if (!hasPostalCode || lastRequested.current === key) return;
+    lastRequested.current = key;
+    void calculateDelivery({ onlyType: selectedType });
+  }, [postalCode, hasPostalCode, selectedType, calculateDelivery]);
 
-  useEffect(() => {
-    if (!widgetId) {
-      return;
-    }
+  const isStale =
+    deliveryCalculation.requestedFor !== null &&
+    deliveryCalculation.requestedFor !== postalCode;
+  const isLoading =
+    deliveryCalculation.status === "loading" || (hasPostalCode && isStale);
+  const activeTariffId = deliveryMeta.tariffId;
 
-    const script = document.createElement("script");
-    script.src = "https://widget.pochta.ru/map/widget/widget.js";
-    script.async = true;
-
-    script.onload = () => {
-      window.callbackAddress = (data) => {
-        if (callbackRef.current) callbackRef.current(data);
-      };
-
-      if (window.ecomStartWidget && widgetRef.current) {
-        window.ecomStartWidget({
-          id: widgetId,
-          callbackFunction: window.callbackAddress,
-          containerId: "ecom-widget",
-        });
-      }
-    };
-
-    document.body.appendChild(script);
-
-    return () => {
-      if (script.parentNode) {
-        script.parentNode.removeChild(script);
-      }
-      delete window.callbackAddress;
-    };
-  }, [widgetId]);
-
-  const offices = useMemo(() => {
-    const cleanCity = cityHint?.trim();
-    const cleanIndex = postalCodeHint?.trim();
-    const hasCustomCity =
-      Boolean(cleanCity) &&
-      !STUB_POST_OFFICES.some(
-        (office) => office.cityTo.toLowerCase() === cleanCity!.toLowerCase(),
-      );
-
-    if (!hasCustomCity || !cleanCity) {
-      return STUB_POST_OFFICES;
-    }
-
-    const dynamicOffice: StubPostOffice = {
-      indexTo: cleanIndex && /^\d{6}$/.test(cleanIndex) ? cleanIndex : "140000",
-      regionTo: cleanCity,
-      cityTo: cleanCity,
-      addressTo: "Центральное отделение почтовой связи (ОПС №1)",
-      schedule: "Пн–Сб 08:00–20:00",
-      zoneMarkupRub: 50,
-      standardDays: "5–7 рабочих дней",
-      firstClassDays: "2–4 рабочих дня",
-    };
-
-    return [dynamicOffice, ...STUB_POST_OFFICES];
-  }, [cityHint, postalCodeHint]);
-
-  const filteredOffices = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return offices;
-    return offices.filter(
-      (office) =>
-        office.cityTo.toLowerCase().includes(q) ||
-        office.regionTo.toLowerCase().includes(q) ||
-        office.indexTo.toLowerCase().includes(q) ||
-        office.addressTo.toLowerCase().includes(q),
-    );
-  }, [offices, searchQuery]);
-
-  if (widgetId) {
-    return <div id="ecom-widget" ref={widgetRef} style={{ height: 500 }} />;
-  }
-
-  const basePriceRub = getTariffBaseRub(selectedTariffId);
-
-  const handleSelectOffice = (office: StubPostOffice) => {
-    const computedPrice = Math.max(190, basePriceRub + office.zoneMarkupRub);
-    const estimatedTime =
-      selectedTariffId === "first_class"
-        ? office.firstClassDays
-        : office.standardDays;
-
-    setLocalSelectedIndex(office.indexTo);
-    setCourierApplied(false);
-
-    callbackRef.current?.({
-      indexTo: office.indexTo,
-      regionTo: office.regionTo,
-      cityTo: office.cityTo,
-      addressTo: `ОПС ${office.indexTo}, ${office.addressTo}`,
-      pvzType: "russian_post",
-      cashOfDelivery: computedPrice * 100,
-      schedule: office.schedule,
-      estimatedTime,
-    });
-  };
-
-  if (selectedType === "courier") {
-    const cleanCity = cityHint?.trim() || "Москва";
-    const remoteCity = /новосибир|екатерин|владивосток|краснояр|хабаров/i.test(
-      cleanCity,
-    );
-    const courierPrice = remoteCity ? basePriceRub + 140 : basePriceRub;
-    const hasAddress = Boolean(addressHint && addressHint.trim().length >= 3);
-
-    return (
-      <Card data-testid="russian-post-stub" variant="inset" className="mt-3">
-        <CardHeader>
-          <CardMedia>
-            <Truck aria-hidden="true" />
-          </CardMedia>
-          <CardTitle className="text-sm font-semibold">
-            Курьер Почты России (предварительный расчёт)
-          </CardTitle>
-          <CardDescription className="text-xs">
-            {hasAddress
-              ? `Доставка до двери по адресу: ${addressHint}.`
-              : "Введите адрес в поле выше или используйте расчёт по умолчанию."}
-          </CardDescription>
-          <CardAction>
-            <Badge size="sm" variant="outline">
-              Демо-режим
-            </Badge>
-          </CardAction>
-        </CardHeader>
-
-        <CardContent>
-          <Card density="compact">
-            <CardHeader>
-              <CardTitle className="text-sm font-semibold">
-                {formatRub(courierPrice)} · 2–5 рабочих дней
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Предварительный тариф курьерской службы Почты России
-              </CardDescription>
-              <CardAction>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={courierApplied ? "outline" : "accent"}
-                  onClick={() => {
-                    setCourierApplied(true);
-                    callbackRef.current?.({
-                      indexTo:
-                        postalCodeHint || (!hasAddress ? "101000" : undefined),
-                      regionTo: !hasAddress ? "г Москва" : undefined,
-                      cityTo: cityHint || (!hasAddress ? "Москва" : undefined),
-                      addressTo: hasAddress ? undefined : "ул Тверская, д 1",
-                      pvzType: "russian_post_courier",
-                      cashOfDelivery: courierPrice * 100,
-                      estimatedTime: "2–5 рабочих дней",
-                    });
-                  }}
-                >
-                  {courierApplied ? "Тариф применён" : "Применить расчёт"}
-                </Button>
-              </CardAction>
-            </CardHeader>
-          </Card>
-        </CardContent>
-      </Card>
-    );
-  }
+  const Icon = isCourier ? Truck : Package;
+  const title = isCourier
+    ? "Курьер Почты России (EMS)"
+    : "Доставка в отделение Почты России";
 
   return (
-    <Card data-testid="russian-post-stub" variant="inset" className="mt-3">
+    <Card variant="inset" className="mt-3">
       <CardHeader>
         <CardMedia>
-          <Package aria-hidden="true" />
+          <Icon aria-hidden="true" />
         </CardMedia>
-        <CardTitle className="text-sm font-semibold">
-          Выбор отделения Почты России
-        </CardTitle>
+        <CardTitle className="text-sm font-semibold">{title}</CardTitle>
         <CardDescription className="text-xs">
-          Выберите отделение из списка ниже — индекс, адрес и предварительная
-          стоимость подставятся в заказ автоматически.
+          {hasPostalCode
+            ? `Расчёт по индексу ${postalCode} и текущей корзине.`
+            : "Выберите адрес в поле выше — нужен почтовый индекс получателя (6 цифр)."}
         </CardDescription>
         <CardAction>
           <Badge size="sm" variant="outline">
-            Демо-виджет
+            Почта России
           </Badge>
         </CardAction>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-3">
-        <InputGroup>
-          <InputGroupAddon align="inline-start">
-            <Search aria-hidden="true" />
-          </InputGroupAddon>
-          <InputGroupInput
-            type="search"
-            aria-label="Поиск отделения Почты России"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.currentTarget.value)}
-            placeholder="Поиск по городу, индексу или улице..."
-          />
-        </InputGroup>
-
-        {filteredOffices.length === 0 ? (
+        {!hasPostalCode && (
           <Card density="compact" variant="subtle">
-            <CardContent className="text-center text-xs text-muted-foreground">
-              Отделения по запросу «{searchQuery}» не найдены. Очистите поиск
-              или введите адрес вручную в поле выше.
+            <CardContent className="flex flex-col gap-2 text-xs text-muted-foreground">
+              <span className="flex items-start gap-2">
+                <MapPin
+                  aria-hidden="true"
+                  className="mt-0.5 size-3.5 shrink-0"
+                />
+                Выберите адрес из подсказок — индекс подставится автоматически.
+                Если подсказка его не вернула, укажите индекс вручную.
+              </span>
+              <Field className="max-w-52">
+                <FieldLabel htmlFor="pochta-postal-code">
+                  Индекс получателя
+                </FieldLabel>
+                <Input
+                  id="pochta-postal-code"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  maxLength={6}
+                  placeholder="101000"
+                  value={shippingAddress.postalCode}
+                  onChange={(event) =>
+                    handleAddressChange(
+                      "postalCode",
+                      event.currentTarget.value.replace(/\D/g, "").slice(0, 6),
+                    )
+                  }
+                />
+              </Field>
             </CardContent>
           </Card>
-        ) : (
-          <div className="flex flex-col gap-2 max-h-72 overflow-y-auto p-0.5">
-            {filteredOffices.map((office) => {
-              const isSelected = localSelectedIndex === office.indexTo;
-              const computedPrice = Math.max(
-                190,
-                basePriceRub + office.zoneMarkupRub,
-              );
-              const estimatedTime =
-                selectedTariffId === "first_class"
-                  ? office.firstClassDays
-                  : office.standardDays;
+        )}
 
+        {hasPostalCode && isLoading && (
+          <div
+            role="status"
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+          >
+            <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+            Считаем стоимость и сроки доставки…
+          </div>
+        )}
+
+        {hasPostalCode &&
+          !isLoading &&
+          deliveryCalculation.status === "error" && (
+            <Card variant="error" density="compact" role="alert">
+              <CardContent className="flex items-start gap-2 text-xs">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-3.5 shrink-0"
+                />
+                <span>
+                  {deliveryCalculation.message ??
+                    "Не удалось рассчитать доставку Почтой России."}
+                </span>
+              </CardContent>
+            </Card>
+          )}
+
+        {hasPostalCode &&
+          !isLoading &&
+          deliveryCalculation.status === "ready" &&
+          tariffs.length === 0 && (
+            <Card density="compact" variant="subtle">
+              <CardContent className="text-xs text-muted-foreground">
+                Для этого адреса нет подходящего тарифа. Проверьте индекс или
+                выберите другой способ доставки.
+              </CardContent>
+            </Card>
+          )}
+
+        {hasPostalCode && !isLoading && tariffs.length > 0 && (
+          <RadioGroup
+            value={activeTariffId ?? ""}
+            onValueChange={(value) => selectDeliveryTariff(String(value))}
+            className="flex flex-col gap-2"
+          >
+            {tariffs.map((tariff) => {
+              const isSelected = activeTariffId === tariff.object;
+              const term = formatDeliveryTerm(tariff.delivery);
               return (
                 <Card
-                  key={`${office.indexTo}-${office.cityTo}`}
-                  render={
-                    <button
-                      type="button"
-                      onClick={() => handleSelectOffice(office)}
-                      aria-pressed={isSelected}
-                    />
-                  }
+                  key={tariff.object}
+                  render={<label htmlFor={`pochta-tariff-${tariff.object}`} />}
                   density="compact"
                   className={cn(
-                    "w-full text-left cursor-pointer transition-[box-shadow]",
+                    "w-full cursor-pointer transition-[box-shadow]",
                     isSelected
                       ? "ring-2 ring-forest"
                       : "hover:ring-1 hover:ring-forest/30",
@@ -421,11 +202,13 @@ export function RussianPost({
                 >
                   <CardHeader>
                     <CardMedia className="min-h-5">
-                      <MapPin aria-hidden="true" />
+                      <Radio
+                        id={`pochta-tariff-${tariff.object}`}
+                        value={tariff.object}
+                      />
                     </CardMedia>
-                    <CardTitle className="text-sm font-medium leading-5">
-                      <span>ОПС {office.indexTo}</span>
-                      <CardTitleMeta>{office.cityTo}</CardTitleMeta>
+                    <CardTitle className="flex items-center gap-2 text-sm font-medium leading-5">
+                      {tariff.label}
                       {isSelected && (
                         <Badge size="sm" variant="accent" className="gap-1">
                           <Check className="size-3" aria-hidden="true" />
@@ -434,18 +217,18 @@ export function RussianPost({
                       )}
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      {office.addressTo} · {office.schedule} · {estimatedTime}
+                      {term || "Срок доставки уточняется"}
                     </CardDescription>
                     <CardAction>
                       <span className="text-sm font-semibold whitespace-nowrap text-forest">
-                        {formatRub(computedPrice)}
+                        {formatPrice(tariff.price)}
                       </span>
                     </CardAction>
                   </CardHeader>
                 </Card>
               );
             })}
-          </div>
+          </RadioGroup>
         )}
       </CardContent>
     </Card>

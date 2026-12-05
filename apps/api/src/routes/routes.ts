@@ -2,6 +2,7 @@ import * as authController from "@/controllers/authController";
 import * as orderController from "@/controllers/store/orderController";
 import * as productController from "@/controllers/store/productController";
 import * as contactController from "@/controllers/contactController";
+import * as deliveryController from "@/controllers/store/deliveryController";
 import authHandler from "@/middleware/authHandler";
 import { authLimiter } from "@/middleware/rateLimiters";
 import healthRouter from "./health";
@@ -14,6 +15,7 @@ export function registerRoutes(app) {
   app.get("/api/v1/products/variants/by-ids", productController.getVariants);
   app.get("/api/v1/products/:slug", productController.getOneProduct);
   app.post("/api/v1/orders", orderController.create);
+  app.post("/api/v1/delivery/tariffs", deliveryController.calculateTariffs);
   app.post("/api/v1/contacts", contactController.create);
 
   // Authenticated admin API

@@ -33,6 +33,7 @@ export function PaymentInformation() {
   );
   const agreeToTerms = useOrderStore((state) => state.agreeToTerms);
   const isSubmitting = useOrderStore((state) => state.isSubmitting);
+  const deliveryMeta = useOrderStore((state) => state.deliveryMeta);
   const cartItems = useCartStore((state) => state.cartItems);
 
   const isStepValid = validateOrderStep(2, {
@@ -42,6 +43,7 @@ export function PaymentInformation() {
     agreeToTerms,
     isSubmitting,
     cartItems,
+    deliveryMeta,
   });
 
   return (

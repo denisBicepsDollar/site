@@ -1,4 +1,10 @@
 export {
+  calculateDeliveryTariffs,
+  type DeliveryTariff,
+  type DeliveryTariffsResponse,
+  type DeliveryTariffsResult,
+} from "./delivery";
+export {
   createOrder,
   getCatalogLabels,
   getProducts,

@@ -44,7 +44,7 @@ export function OrderSummaryCard() {
         ? formatPrice(summary.shipping)
         : deliveryMeta.tariffName
           ? "Уточняется"
-          : "0 ₽";
+          : "Рассчитывается";
 
   return (
     <Card variant="header">
