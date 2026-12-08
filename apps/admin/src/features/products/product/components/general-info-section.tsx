@@ -5,8 +5,10 @@ import {SectionCard} from "@/shared/ui/sections/section-card.tsx"
 import {SectionTitle} from "@/shared/ui/sections/section-title.tsx"
 import {SectionField} from "@/shared/ui/sections/section-field.tsx"
 
-import {CATEGORIES, MAX_NAME_LENGTH} from "../constants.ts"
+import {CATEGORIES, isIndoorCategory, MAX_NAME_LENGTH} from "../constants.ts"
 import {CategorySelect} from "../ui/category-select.tsx"
+import {ProductTypeFields} from "./product-type-fields.tsx"
+import {IndoorSubcategorySelect} from "../ui/subcategory-select.tsx"
 import {CharCounter} from "../ui/char-counter.tsx"
 import {MetaBadge, MetaField} from "../ui/meta.tsx"
 import {PriceInput} from "../ui/price-input.tsx"
@@ -37,6 +39,13 @@ export function GeneralInfoSection({
                                        subcategory = "",
                                        subcategoryOptions = [],
                                        onSubcategoryChange,
+                                       type,
+                                       subtype,
+                                       catalogTypeLabel,
+                                       currentTypeLabel,
+                                       onTypeChange,
+                                       onSubtypeChange,
+                                       onCatalogTypeLabelChange,
                                        basePrice,
                                        onBasePriceChange,
                                    }) {
@@ -90,7 +99,9 @@ export function GeneralInfoSection({
                         onChange={onCategoryChange}
                     />
 
-                    {onSubcategoryChange && (
+                    {onSubcategoryChange && (isIndoorCategory(category) ? (
+                        <IndoorSubcategorySelect key={category} value={subcategory} onChange={onSubcategoryChange}/>
+                    ) : (
                         <div className="flex items-center gap-2">
                             <Label htmlFor="product-subcategory" className="text-sm font-medium text-zinc-500">
                                 Подкатегория
@@ -99,19 +110,17 @@ export function GeneralInfoSection({
                                 id="product-subcategory"
                                 list="admin-subcategory-options"
                                 value={subcategory}
-                                placeholder={category || "Подкатегория"}
+                                placeholder="Подкатегория"
                                 onChange={(event) => onSubcategoryChange(event.target.value)}
                                 className="h-9 w-40 rounded-lg"
                             />
                             {subcategoryOptions.length > 0 && (
                                 <datalist id="admin-subcategory-options">
-                                    {subcategoryOptions.map((option) => (
-                                        <option key={option} value={option}/>
-                                    ))}
+                                    {subcategoryOptions.map((option) => <option key={option} value={option}/>)}
                                 </datalist>
                             )}
                         </div>
-                    )}
+                    ))}
 
                     <PriceInput
                         label="Базовая цена"
@@ -121,6 +130,10 @@ export function GeneralInfoSection({
                         wrapperClassName="w-36"
                     />
                 </div>
+                <ProductTypeFields
+                    type={type} subtype={subtype} catalogTypeLabel={catalogTypeLabel} currentTypeLabel={currentTypeLabel}
+                    onTypeChange={onTypeChange} onSubtypeChange={onSubtypeChange} onCatalogTypeLabelChange={onCatalogTypeLabelChange}
+                />
             </CardContent>
         </SectionCard>
     )

@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import {StatusBadge} from "@/shared/ui/display/status-badge.tsx";
 import type {AdminMessage} from "@/shared/api/messages/messagesApi.ts";
 
@@ -10,8 +11,12 @@ const formatDate = (value: string | null) => {
 export const messageColumns = [
     {
         id: "name",
-        accessorFn: (row: AdminMessage) => row.name ?? "",
+        accessorFn: (row: AdminMessage) => [row.id, row.name, row.email, row.phone].filter(Boolean).join(" "),
         header: "Отправитель",
+        sortFn: (a: {original: AdminMessage}, b: {original: AdminMessage}) => {
+            const sender = (row: AdminMessage) => row.name?.trim() || row.email || row.phone || "Покупатель";
+            return sender(a.original).localeCompare(sender(b.original), "ru");
+        },
         size: 220,
         cell: ({row}: {row: {original: AdminMessage}}) => {
             const sender =
@@ -25,7 +30,7 @@ export const messageColumns = [
 
             return (
                 <div className="flex flex-col">
-                    <span className="truncate text-[13px] font-medium text-ink">{sender}</span>
+                    <Link to={`${row.original.id}`} onClick={(event) => event.stopPropagation()} className="truncate text-[13px] font-medium text-ink hover:underline focus-visible:outline-2">{sender}</Link>
                     {contact && (
                         <span className="truncate text-[11px] text-muted-foreground">{contact}</span>
                     )}

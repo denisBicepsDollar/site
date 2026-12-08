@@ -13,6 +13,7 @@ import {
   sum,
 } from "drizzle-orm";
 import { buildProductSearchSql } from "./productSearch";
+import { activeProduct } from "./productVisibility";
 
 export async function sizes(
   category?: string,
@@ -37,6 +38,7 @@ export async function sizes(
     )
     .where(
       and(
+        activeProduct(),
         isNotNull(productVariantsInProducts.name),
         sql`trim(${productVariantsInProducts.name}) <> ''`,
         category
@@ -92,6 +94,7 @@ export async function prices(
     )
     .where(
       and(
+        activeProduct(),
         category
           ? sql`lower(btrim(${productsInProducts.category})) = lower(btrim(${category}))`
           : undefined,

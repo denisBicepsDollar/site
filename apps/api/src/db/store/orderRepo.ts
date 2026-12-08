@@ -298,7 +298,22 @@ export type AdminOrderStatusUpdate =
   | { kind: "not_found" }
   | { kind: "conflict"; currentStatus: string };
 
-function toAdminOrder(row: typeof ordersInOrders.$inferSelect, items: Array<typeof orderItemsInOrders.$inferSelect>) {
+type AdminOrderItemRow = typeof orderItemsInOrders.$inferSelect & {previewImage: string | null};
+
+export function formatDeliveryType(method: string, type: string | null): string {
+  if (method === "pickup") return "Самовывоз";
+  switch (type?.trim().toLowerCase()) {
+    case "pickup": return "Самовывоз";
+    case "pickup_post_office": return "В отделение";
+    case "courier": return "Курьером до двери";
+    case "cdek": return "СДЭК";
+    case "russian_post": return "Почта России";
+    case "delivery": return "Доставка";
+    default: return type && /[а-яё]/i.test(type) ? type : "Доставка";
+  }
+}
+
+function toAdminOrder(row: typeof ordersInOrders.$inferSelect, items: AdminOrderItemRow[]) {
   const createdAt = row.createdAt instanceof Date
     ? row.createdAt.toISOString()
     : new Date(row.createdAt ?? Date.now()).toISOString();
@@ -331,7 +346,7 @@ function toAdminOrder(row: typeof ordersInOrders.$inferSelect, items: Array<type
     },
     delivery: {
       company: deliveryCompany,
-      method: row.deliveryMethod === "pickup" ? "Самовывоз" : row.deliveryType ?? "Доставка",
+      method: formatDeliveryType(row.deliveryMethod, row.deliveryType),
       address: row.address ?? "—",
     },
     deliveryPrice: row.deliveryPrice ?? 0,
@@ -344,6 +359,7 @@ function toAdminOrder(row: typeof ordersInOrders.$inferSelect, items: Array<type
       options: item.volume ?? "",
       quantity: item.quantity,
       price: item.price,
+      previewImage: item.previewImage,
     })),
     summary: {
       itemsPrice: productsTotal,
@@ -358,14 +374,17 @@ async function attachItems(rows: Array<typeof ordersInOrders.$inferSelect>) {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
   const itemRows = await db
-    .select()
+    .select({item: orderItemsInOrders, variantImage: productVariantsInProducts.previewImage, productImage: productsInProducts.previewImage})
     .from(orderItemsInOrders)
+    // Order item identifiers are text in legacy data; compare without casting them to UUID.
+    .leftJoin(productVariantsInProducts, sql`${productVariantsInProducts.id}::text = ${orderItemsInOrders.variantId}`)
+    .leftJoin(productsInProducts, sql`${productsInProducts.id}::text = ${orderItemsInOrders.productId}`)
     .where(inArray(orderItemsInOrders.orderId, ids));
-  const itemsByOrder = new Map<number, Array<typeof orderItemsInOrders.$inferSelect>>();
-  for (const item of itemRows) {
+  const itemsByOrder = new Map<number, AdminOrderItemRow[]>();
+  for (const {item, variantImage, productImage} of itemRows) {
     if (item.orderId === null) continue;
     const grouped = itemsByOrder.get(item.orderId) ?? [];
-    grouped.push(item);
+    grouped.push({...item, previewImage: variantImage?.trim() || productImage?.trim() || null});
     itemsByOrder.set(item.orderId, grouped);
   }
   return rows.map((row) => toAdminOrder(row, itemsByOrder.get(row.id) ?? []));
@@ -433,5 +452,39 @@ export async function updateAdminOrderStatus(
       .set({status})
       .where(eq(ordersInOrders.id, id));
     return {kind: "updated"};
+  });
+}
+
+/** Deletes one order under a row lock so cancellation/deletion cannot restore stock twice. */
+export async function deleteAdminOrder(id: number, expectedStatus?: string): Promise<"deleted" | "not_found" | "unknown_status" | "status_changed"> {
+  return db.transaction(async (tx) => {
+    const [order] = await tx.select().from(ordersInOrders)
+      .where(eq(ordersInOrders.id, id)).for("update");
+    if (!order) return "not_found";
+    const status = order.status ?? "new";
+    if (expectedStatus !== undefined && status !== expectedStatus) return "status_changed";
+    const reserved = ["new", "confirmed", "processing", "shipped"].includes(status);
+    if (!reserved && status !== "completed" && status !== "cancelled") return "unknown_status";
+
+    if (reserved) {
+      const items = await tx.select().from(orderItemsInOrders).where(eq(orderItemsInOrders.orderId, id));
+      for (const item of items) {
+        if (!item.variantId || item.quantity <= 0) continue;
+        // Old order items may contain non-UUID or deleted variant IDs.
+        const [variant] = await tx.update(productVariantsInProducts)
+          .set({stock: sql`${productVariantsInProducts.stock} + ${item.quantity}`})
+          .where(sql`${productVariantsInProducts.id}::text = ${item.variantId}`)
+          .returning({productId: productVariantsInProducts.productId});
+        if (variant) {
+          await tx.update(productsInProducts)
+            .set({salesCount: sql`greatest(${productsInProducts.salesCount} - ${item.quantity}, 0)`})
+            .where(eq(productsInProducts.id, variant.productId));
+        }
+      }
+    }
+
+    await tx.delete(orderItemsInOrders).where(eq(orderItemsInOrders.orderId, id));
+    await tx.delete(ordersInOrders).where(eq(ordersInOrders.id, id));
+    return "deleted";
   });
 }

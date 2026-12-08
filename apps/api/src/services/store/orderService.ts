@@ -287,3 +287,7 @@ export async function updateAdminOrderStatus(id: number, status: unknown): Promi
   if (!order) return {ok: false, reason: "not_found"};
   return {ok: true, order};
 }
+
+export async function deleteAdminOrder(id: number, expectedStatus?: string) {
+  return orderRepo.deleteAdminOrder(id, expectedStatus);
+}

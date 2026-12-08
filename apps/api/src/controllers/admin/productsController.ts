@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm"
 import db from "@/db/index.js";
 import {
   productsInProducts,
+  catalogLabelsInProducts,
   productVariantsImagesInProducts,
   productVariantsInProducts,
 } from "@drizzle/schema";
@@ -71,6 +72,8 @@ interface NormalizedProductPayload {
   category: string;
   subcategory: string | undefined;
   type?: string | null | undefined;
+  subtype?: string | null | undefined;
+  catalogTypeLabel?: string | undefined;
   shortDescription?: string | null | undefined;
   status: ProductStatus;
   price: number;
@@ -98,6 +101,8 @@ function parseProductPayload(body: unknown):
     category?: unknown;
     subcategory?: unknown;
     type?: unknown;
+    subtype?: unknown;
+    catalogTypeLabel?: unknown;
     shortDescription?: unknown;
     status?: unknown;
     price?: unknown;
@@ -194,8 +199,31 @@ function parseProductPayload(body: unknown):
       ? raw.subcategory.trim()
       : undefined;
 
-  const hasType = typeof raw.type === "string";
-  const typeValue = hasType ? (raw.type as string).trim() || null : undefined;
+  const hasType = raw.type !== undefined;
+  const hasSubtype = raw.subtype !== undefined;
+  if (hasType && raw.type !== null && typeof raw.type !== "string") {
+    return { ok: false, message: "Тип должен быть строкой" };
+  }
+  if (hasSubtype && raw.subtype !== null && typeof raw.subtype !== "string") {
+    return { ok: false, message: "Подтип должен быть строкой" };
+  }
+  const typeValue = typeof raw.type === "string" ? raw.type.trim().toLowerCase() || null : null;
+  const subtypeValue = typeof raw.subtype === "string" ? raw.subtype.trim() || null : null;
+  const isRussianText = (value: string) =>
+    value.length <= 255 && /[а-яё]/i.test(value) && /^[а-яё0-9\s.,()«»"'\-]+$/i.test(value);
+  if (typeValue && (typeValue.length > 255 || !/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(typeValue) || !/[a-z]/.test(typeValue))) {
+    return { ok: false, message: "Тип должен быть указан латиницей" };
+  }
+  if (subtypeValue && !isRussianText(subtypeValue)) {
+    return { ok: false, message: "Подтип должен быть указан на русском языке" };
+  }
+  if (raw.catalogTypeLabel !== undefined && typeof raw.catalogTypeLabel !== "string") {
+    return { ok: false, message: "Название типа в каталоге должно быть строкой" };
+  }
+  const catalogTypeLabel = typeof raw.catalogTypeLabel === "string" ? raw.catalogTypeLabel.trim() : "";
+  if (catalogTypeLabel && (!typeValue || !isRussianText(catalogTypeLabel))) {
+    return { ok: false, message: "Для названия типа в каталоге укажите тип латиницей и название на русском" };
+  }
   const hasShortDescription = typeof raw.shortDescription === "string";
   const shortDescriptionValue = hasShortDescription
     ? (raw.shortDescription as string).trim().slice(0, 255) || null
@@ -209,6 +237,8 @@ function parseProductPayload(body: unknown):
       category,
       subcategory,
       ...(hasType ? { type: typeValue } : {}),
+      ...(hasSubtype ? { subtype: subtypeValue } : {}),
+      ...(catalogTypeLabel ? { catalogTypeLabel } : {}),
       ...(hasShortDescription ? { shortDescription: shortDescriptionValue } : {}),
       status,
       price: basePrice,
@@ -335,6 +365,19 @@ export async function getOne(req: Request, res: Response) {
   return res.json({ data: product });
 }
 
+// Labels are global for a type slug; only an explicitly supplied label is updated.
+async function saveTypeLabel(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], data: NormalizedProductPayload) {
+  if (!data.catalogTypeLabel || !data.type) return;
+  await tx.insert(catalogLabelsInProducts).values({
+    kind: "type",
+    slug: data.type,
+    labelRu: data.catalogTypeLabel,
+  }).onConflictDoUpdate({
+    target: [catalogLabelsInProducts.kind, catalogLabelsInProducts.slug],
+    set: {labelRu: data.catalogTypeLabel},
+  });
+}
+
 export async function create(req: Request, res: Response) {
   const parsed = parseProductPayload(req.body);
   if (!parsed.ok) {
@@ -352,6 +395,7 @@ export async function create(req: Request, res: Response) {
         category: data.category,
         subcategory: data.subcategory ?? data.category,
         ...(data.type !== undefined ? { type: data.type } : {}),
+        ...(data.subtype !== undefined ? { subtype: data.subtype } : {}),
         ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
         status: data.status,
         price: String(data.price),
@@ -361,6 +405,7 @@ export async function create(req: Request, res: Response) {
         updated: new Date(),
       }).returning();
       if (!product) throw new Error("Product insert did not return a row");
+      await saveTypeLabel(tx, data);
 
       for (const variant of data.variants) {
         const [savedVariant] = await tx.insert(productVariantsInProducts).values({
@@ -433,6 +478,7 @@ export async function update(req: Request, res: Response) {
           category: data.category,
           subcategory: data.subcategory ?? existing.subcategory ?? data.category,
           ...(data.type !== undefined ? { type: data.type } : {}),
+          ...(data.subtype !== undefined ? { subtype: data.subtype } : {}),
           ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
           status: data.status,
           price: String(data.price),
@@ -442,6 +488,8 @@ export async function update(req: Request, res: Response) {
           updated: new Date(),
         })
         .where(eq(productsInProducts.id, id));
+
+      await saveTypeLabel(tx, data);
 
       const existingVariants = await tx
         .select({ id: productVariantsInProducts.id })

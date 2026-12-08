@@ -30,3 +30,5 @@ BACKEND_URL=http://localhost:3000   # по умолчанию http://localhost:3
 
 `src/app` — роуты (/, /products, /product/[slug], /cart, /about, /contact, /blog),
 `src/pages-flat` — экраны страниц, `src/widgets`, `src/features`, `src/entities`, `src/shared`.
+
+Форма на странице «Связаться» отправляет обращения через `/api/contacts` в API (`BACKEND_URL`). Сообщения сохраняются в базе и доступны в админке; автоматической отправки email-уведомлений или ответа покупателю приложение не выполняет. Для отправки нужен работающий API и база данных; в контейнерах `BACKEND_URL` должен указывать на адрес API, доступный серверу Next.js.

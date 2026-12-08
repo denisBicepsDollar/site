@@ -21,6 +21,7 @@ adminRouter.put("/products/:id", productController.update);
 adminRouter.delete("/products/:id", productController.remove);
 adminRouter.get("/orders", orderController.listAdmin);
 adminRouter.get("/orders/:id", orderController.getAdmin);
+adminRouter.delete("/orders/:id", orderController.deleteAdmin);
 adminRouter.patch("/orders/:id/status", orderController.updateAdminStatus);
 adminRouter.get("/messages", contactController.listAdmin);
 
