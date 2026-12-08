@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     if (!data) {
       return NextResponse.json(
         { code: "BAD_GATEWAY", message: "Некорректный ответ сервера" },
-        { status: res.status || 502 },
+        { status: res.ok ? 502 : res.status },
       );
     }
 
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       {
         code: isTimeout ? "TIMEOUT" : "BACKEND_UNAVAILABLE",
         message: isTimeout
-          ? "Превышено время ожидания ответа от сервера"
+          ? "Сервер не ответил вовремя. Возможно, сообщение уже доставлено; проверьте перед повторной отправкой."
           : "Сервер обращений недоступен",
       },
       { status: isTimeout ? 504 : 500 },

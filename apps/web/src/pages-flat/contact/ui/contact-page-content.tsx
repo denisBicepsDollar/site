@@ -80,6 +80,7 @@ export function ContactPageContent() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (status.type === "sending") return;
 
     const errors = validate();
     setFieldErrors(errors);
@@ -172,6 +173,8 @@ export function ContactPageContent() {
             <FieldLabel htmlFor="contact-name">Имя</FieldLabel>
             <Input
               id="contact-name"
+              maxLength={120}
+              disabled={isSending}
               name="name"
               type="text"
               autoComplete="name"
@@ -191,12 +194,14 @@ export function ContactPageContent() {
             <FieldLabel htmlFor="contact-email">Email</FieldLabel>
             <Input
               id="contact-email"
+              maxLength={254}
+              disabled={isSending}
               name="email"
               type="email"
               autoComplete="email"
               placeholder="name@example.ru"
               value={form.email}
-              aria-invalid={Boolean(fieldErrors.email) || undefined}
+              aria-invalid={Boolean(fieldErrors.email || fieldErrors.contact) || undefined}
               onChange={(event) => updateField("email", event.currentTarget.value)}
             />
             {(fieldErrors.email || fieldErrors.contact) && (
@@ -210,12 +215,14 @@ export function ContactPageContent() {
             <FieldLabel htmlFor="contact-phone">Телефон</FieldLabel>
             <Input
               id="contact-phone"
+              maxLength={40}
+              disabled={isSending}
               name="phone"
               type="tel"
               autoComplete="tel"
               placeholder="+7 (999) 123-45-67"
               value={form.phone}
-              aria-invalid={Boolean(fieldErrors.phone) || undefined}
+              aria-invalid={Boolean(fieldErrors.phone || fieldErrors.contact) || undefined}
               onChange={(event) => updateField("phone", event.currentTarget.value)}
             />
             {fieldErrors.phone && (
@@ -229,6 +236,8 @@ export function ContactPageContent() {
             <FieldLabel htmlFor="contact-message">Сообщение</FieldLabel>
             <Textarea
               id="contact-message"
+              maxLength={5000}
+              disabled={isSending}
               name="message"
               placeholder="Напишите, какое растение ищете или задайте вопрос..."
               value={form.message}

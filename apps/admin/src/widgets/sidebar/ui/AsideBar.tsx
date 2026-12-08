@@ -1,11 +1,8 @@
 import icon from '/icon.png'
 import {useState} from 'react'
-import {ArrowUpRight, LogOut, Pin, PinOff, Menu, X} from 'lucide-react'
-import {useQueryClient} from '@tanstack/react-query'
-import {useNavigate} from 'react-router-dom'
+import {ArrowUpRight, Pin, PinOff, Menu, X} from 'lucide-react'
 import {AsideNavButton} from './AsideNavButton'
 import {dashboardNavigation} from "../config/navigation";
-import {authApi} from "@/shared/api/auth/authApi.ts";
 
 const ICON_BTN = [
     'flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl',
@@ -17,27 +14,10 @@ export function Sidebar() {
     const [isHovered, setIsHovered] = useState(false)
     const [isPinned, setIsPinned] = useState(false)
     const [isMobileOpen, setIsMobileOpen] = useState(false)
-    const [isLoggingOut, setIsLoggingOut] = useState(false)
-    const navigate = useNavigate()
-    const queryClient = useQueryClient()
 
     const isExpanded = isHovered || isPinned
     const PinIcon = isPinned ? PinOff : Pin
 
-    const handleLogout = async () => {
-        if (isLoggingOut) return
-        setIsLoggingOut(true)
-        try {
-            await authApi.logout()
-        } catch {
-            // Игнорируем сетевую ошибку при выходе и всё равно сбрасываем локальную сессию
-        } finally {
-            queryClient.clear()
-            setIsMobileOpen(false)
-            setIsLoggingOut(false)
-            navigate('/', {replace: true})
-        }
-    }
 
     return (
         <>
@@ -124,14 +104,6 @@ export function Sidebar() {
                         isExpanded={true}
                         onClick={() => setIsMobileOpen(false)}
                     />
-                    <AsideNavButton
-                        text={isLoggingOut ? "Выход..." : "Выйти"}
-                        icon={LogOut}
-                        isExpanded={true}
-                        disabled={isLoggingOut}
-                        onClick={handleLogout}
-                        className="hover:bg-[#FF3B30]/15 hover:text-[#FF453A]"
-                    />
                 </div>
             </div>
 
@@ -203,14 +175,6 @@ export function Sidebar() {
                             text="В магазин"
                             icon={ArrowUpRight}
                             isExpanded={isExpanded}
-                        />
-                        <AsideNavButton
-                            text={isLoggingOut ? "Выход..." : "Выйти"}
-                            icon={LogOut}
-                            isExpanded={isExpanded}
-                            disabled={isLoggingOut}
-                            onClick={handleLogout}
-                            className="hover:bg-[#FF3B30]/15 hover:text-[#FF453A]"
                         />
                     </div>
                 </div>

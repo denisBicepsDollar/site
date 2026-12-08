@@ -1,3 +1,4 @@
+import {getCategoryLabel} from "../constants.ts"
 import {ChevronDown} from "lucide-react"
 import {Button} from "@site/ui/button"
 import {
@@ -29,7 +30,7 @@ export function CategorySelect({value, options, onChange}: CategorySelectProps) 
                             className="active:scale-100 min-w-[150px] text-zinc-800 dark:text-zinc-100"
                         >
                             <span className="truncate">
-                                {value || "Выбрать категорию"}
+                                {value ? getCategoryLabel(value) : "Выбрать категорию"}
                             </span>
                             <ChevronDown
                                 aria-hidden="true"
@@ -49,7 +50,7 @@ export function CategorySelect({value, options, onChange}: CategorySelectProps) 
                                 key={category}
                                 value={category}
                             >
-                                {category}
+                                {getCategoryLabel(category)}
                             </DropdownMenuRadioItem>
                         ))}
                     </DropdownMenuRadioGroup>

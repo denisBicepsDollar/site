@@ -16,6 +16,7 @@ interface RawAdminProduct {
     category?: string | null;
     subcategory?: string | null;
     type?: string | null;
+    subtype?: string | null;
     shortDescription?: string | null;
     description?: string | null;
     careInstructions?: string | null;
@@ -59,6 +60,7 @@ export interface AdminProduct {
     category: string;
     subcategory: string;
     type: string;
+    subtype: string;
     shortDescription: string;
     description: string;
     note: string;
@@ -135,6 +137,7 @@ function mapProduct(product: RawAdminProduct): AdminProduct {
         category: product.category?.trim() ?? "",
         subcategory: product.subcategory?.trim() ?? "",
         type: product.type?.trim() ?? "",
+        subtype: product.subtype?.trim() ?? "",
         shortDescription: product.shortDescription?.trim() ?? "",
         description: product.description ?? "",
         note: product.careInstructions ?? "",

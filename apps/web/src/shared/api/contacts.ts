@@ -57,10 +57,15 @@ export async function sendContactMessage(
       };
     }
 
+    const id = Number(data?.data?.id);
+    if (data?.status !== "ok" || !Number.isSafeInteger(id) || id < 1) {
+      return {ok: false, status: 502, message: "Некорректный ответ сервера. Проверьте, было ли отправлено сообщение."};
+    }
+
     return {
       ok: true,
       data: {
-        id: Number(data?.data?.id ?? 0),
+        id,
         createdAt:
           typeof data?.data?.createdAt === "string"
             ? data.data.createdAt
@@ -76,7 +81,7 @@ export async function sendContactMessage(
       ok: false,
       status: isTimeout ? 504 : 500,
       message: isTimeout
-        ? "Сервер не ответил вовремя. Попробуйте ещё раз."
+        ? "Сервер не ответил вовремя. Возможно, сообщение уже доставлено; проверьте перед повторной отправкой."
         : "Не удалось соединиться с сервером. Попробуйте ещё раз.",
     };
   }

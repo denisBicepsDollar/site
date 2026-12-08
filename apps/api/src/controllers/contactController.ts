@@ -18,8 +18,8 @@ export interface ContactMessageValidationError {
   fields: Record<string, string>;
 }
 
-function cleanString(value: unknown, maxLength: number): string {
-  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+function cleanString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 /**
@@ -29,14 +29,20 @@ function cleanString(value: unknown, maxLength: number): string {
 export function validateContactMessage(payload: ContactMessagePayload):
   | { ok: true; values: { name: string | null; email: string | null; phone: string | null; message: string } }
   | { ok: false; error: ContactMessageValidationError } {
-  const name = cleanString(payload.name, 120);
-  const email = cleanString(payload.email, 254);
-  const phone = cleanString(payload.phone, 40);
-  const message = cleanString(payload.message, 5000);
+  const name = cleanString(payload.name);
+  const email = cleanString(payload.email);
+  const phone = cleanString(payload.phone);
+  const message = cleanString(payload.message);
 
   const fields: Record<string, string> = {};
 
-  if (!message) {
+  if (name.length > 120) fields.name = "Имя слишком длинное (максимум 120 символов)";
+  if (email.length > 254) fields.email = "Email слишком длинный (максимум 254 символа)";
+  if (phone.length > 40) fields.phone = "Телефон слишком длинный (максимум 40 символов)";
+
+  if (message.length > 5000) {
+    fields.message = "Сообщение слишком длинное (максимум 5000 символов)";
+  } else if (!message) {
     fields.message = "Напишите сообщение";
   } else if (message.length < 5) {
     fields.message = "Сообщение слишком короткое";
@@ -46,11 +52,11 @@ export function validateContactMessage(payload: ContactMessagePayload):
     fields.contact = "Укажите email или телефон, чтобы мы могли ответить";
   }
 
-  if (email && !EMAIL_RE.test(email)) {
+  if (email && !fields.email && !EMAIL_RE.test(email)) {
     fields.email = "Укажите корректный email";
   }
 
-  if (phone) {
+  if (phone && !fields.phone) {
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10) {
       fields.phone = "Укажите корректный номер телефона";
@@ -58,7 +64,7 @@ export function validateContactMessage(payload: ContactMessagePayload):
   }
 
   // Имя необязательно, но если указано — не короче двух символов.
-  if (name && name.length < 2) {
+  if (name && !fields.name && name.length < 2) {
     fields.name = "Укажите имя (минимум 2 символа)";
   }
 

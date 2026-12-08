@@ -45,7 +45,7 @@ export function MessagesListPage() {
         );
     }, [messages, search]);
 
-    const effectiveSelectedId = selectedId ?? filteredMessages[0]?.id ?? null;
+    const effectiveSelectedId = routeId && parsedRouteId === null ? null : (selectedId ?? filteredMessages[0]?.id ?? null);
     const selectedMessage =
         messages.find((message) => message.id === effectiveSelectedId) ?? null;
 
@@ -57,6 +57,9 @@ export function MessagesListPage() {
                     description={`Обратная связь из базы данных (${messages.length})`}
                 />
 
+                <Button type="button" variant="outline" className="mt-4" onClick={() => navigate("/dashboard/messages")}>
+                    Все сообщения
+                </Button>
                 {isLoading && <p className="mt-5 text-sm text-[#8E8E93]">Загружаем обращения…</p>}
                 {isError && (
                     <div role="alert" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-[#FF3B30]/10 p-4 text-sm text-[#D70015]">
@@ -110,7 +113,7 @@ export function MessagesListPage() {
                                     <MessageDetails message={selectedMessage}/>
                                 ) : (
                                     <div className="flex min-h-[320px] items-center justify-center p-6 text-sm text-[#8E8E93] dark:text-[#98989D]">
-                                        Выберите обращение из списка
+                                        {routeId ? "Обращение не найдено" : "Выберите обращение из списка"}
                                     </div>
                                 )}
                             </section>

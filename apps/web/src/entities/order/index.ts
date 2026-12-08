@@ -2,6 +2,7 @@ export {
   DEFAULT_PARCEL_WEIGHT_GRAMS,
   POCHTA_TARIFFS,
   shippingMethodsConfig,
+  getOrderDeliveryTitle,
 } from "./config/shipping-methods";
 export {
   calculateOrderSummary,

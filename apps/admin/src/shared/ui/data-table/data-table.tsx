@@ -19,6 +19,18 @@ import {
     rowSortingFeature,
     tableFeatures,
     rowPaginationFeature,
+    createFilteredRowModel,
+    createSortedRowModel,
+    createPaginatedRowModel,
+    filterFn_includesString,
+    filterFn_inNumberRange,
+    filterFn_equals,
+    filterFn_arrIncludes,
+    filterFn_inDateRange,
+    filterFn_weakEquals,
+    sortFn_alphanumeric,
+    sortFn_text,
+    sortFn_datetime,
     type RowSelectionState,
 } from "@tanstack/react-table"
 
@@ -37,6 +49,11 @@ const features = tableFeatures({
     globalFilteringFeature,
     columnFilteringFeature,
     rowPaginationFeature,
+    filteredRowModel: createFilteredRowModel(),
+    sortedRowModel: createSortedRowModel(),
+    paginatedRowModel: createPaginatedRowModel(),
+    filterFns: {includesString: filterFn_includesString, inNumberRange: filterFn_inNumberRange, equals: filterFn_equals, arrIncludes: filterFn_arrIncludes, inDateRange: filterFn_inDateRange, weakEquals: filterFn_weakEquals},
+    sortFns: {alphanumeric: sortFn_alphanumeric, text: sortFn_text, datetime: sortFn_datetime},
 })
 
 const getResponsiveColumnClass = (columnId: string) => {
@@ -198,11 +215,20 @@ export function DataTable({
         ]
     }, [meta, table.options.data])
 
+    const filteredCount = table.getFilteredRowModel().rows.length
+    useEffect(() => {
+        if (isServerMode) return;
+        const lastPage = Math.max(0, Math.ceil(filteredCount / pagination.pageSize) - 1);
+        if (pagination.pageIndex > lastPage) {
+            setPagination((current) => ({...current, pageIndex: lastPage}));
+        }
+    }, [filteredCount, isServerMode, pagination.pageIndex, pagination.pageSize, setPagination]);
+
     const activeRows = table.getRowModel().rows
     const emptyRowsCount = Math.max(0, pagination.pageSize - activeRows.length)
     const totalPaginationCount = isServerMode
         ? (meta?.total ?? 0)
-        : table.getFilteredRowModel().rows.length
+        : filteredCount
 
     return (
         <div className="space-y-4 w-full max-w-full overflow-hidden" aria-busy={isFetching}>
@@ -232,6 +258,7 @@ export function DataTable({
                                             return (
                                                 <TableHead
                                                     key={header.id}
+                                                    aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
                                                     style={{width: header.column.getSize()}}
                                                     className={cn(
                                                         header.column.id === "select" ? "px-0" : "font-medium",
@@ -241,26 +268,23 @@ export function DataTable({
                                                     <div
                                                         className={cn(
                                                             "flex items-center",
-                                                            header.column.id === "select"
-                                                                ? "justify-center"
-                                                                : cn(
-                                                                    "gap-1 rounded-md px-2 justify-between py-1 transition-colors duration-150",
-                                                                    header.column.getCanSort() && "cursor-pointer hover:bg-black/5 active:bg-black/10 dark:hover:bg-white/10",
-                                                                )
+                                                            header.column.id === "select" ? "justify-center" : "gap-1 rounded-md px-2 justify-between py-1",
                                                         )}
-                                                        onClick={header.column.getCanSort() ? header.column.getToggleSortingHandler() : undefined}
                                                     >
-                                                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-
-                                                        {header.column.getCanSort() && (
-                                                            <ArrowUp
-                                                                className={cn(
+                                                        {header.column.getCanSort() ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={header.column.getToggleSortingHandler()}
+                                                                className="flex w-full items-center justify-between gap-1 rounded-md hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 dark:hover:bg-white/10"
+                                                            >
+                                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                                <ArrowUp aria-hidden="true" className={cn(
                                                                     "h-4 w-4 opacity-0 transition-all duration-200 shrink-0",
                                                                     header.column.getIsSorted() === "asc" && "opacity-100",
                                                                     header.column.getIsSorted() === "desc" && "rotate-180 opacity-100",
-                                                                )}
-                                                            />
-                                                        )}
+                                                                )}/>
+                                                            </button>
+                                                        ) : (header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext()))}
                                                     </div>
                                                 </TableHead>
                                             )

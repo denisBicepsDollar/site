@@ -17,7 +17,10 @@ async function list(): Promise<AdminMessage[]> {
     const response = await productsClient.get<MessagesResponse>("", {
         baseURL: "/api/v1/admin/messages",
     });
-    return Array.isArray(response.data?.data) ? response.data.data : [];
+    if (!Array.isArray(response.data?.data)) {
+        throw new Error("Некорректный ответ сервера");
+    }
+    return response.data.data;
 }
 
 export const messagesApi = {list};

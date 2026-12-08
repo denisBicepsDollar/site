@@ -10,15 +10,6 @@ CREATE SCHEMA IF NOT EXISTS "orders";
 CREATE SCHEMA IF NOT EXISTS "products";
 CREATE SCHEMA IF NOT EXISTS "users";
 
-CREATE TABLE IF NOT EXISTS "messages"."messages" (
-    "id" serial PRIMARY KEY,
-    "name" text,
-    "email" text,
-    "phone" text,
-    "message" text NOT NULL,
-    "created_at" timestamp with time zone DEFAULT now()
-);
-
 -- Совместимость со старыми базами: раньше обращения лежали в messages.contacts.
 DO $$
 BEGIN
@@ -28,6 +19,16 @@ BEGIN
     END IF;
 END
 $$;
+
+CREATE TABLE IF NOT EXISTS "messages"."messages" (
+    "id" serial PRIMARY KEY,
+    "name" text,
+    "email" text,
+    "phone" text,
+    "message" text NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now()
+);
+
 
 CREATE TABLE IF NOT EXISTS "orders"."orders" (
     "id" serial PRIMARY KEY,

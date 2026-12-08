@@ -6,6 +6,8 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useLocation} from "react-router-dom";
 import {CATEGORIES, getSizePresets} from '../constants.ts';
+import {changeProductCategory, resolveSubcategory} from './category.ts';
+import {resolveProductTypeFields} from './product-type.ts';
 import {
     addVariant as addVariantToState,
     addVariantPhotos as addVariantPhotosToState,
@@ -149,6 +151,8 @@ export function useProductForm(id?: string) {
         mutationFn: async () => {
             if (!form.name.trim()) throw new Error('Введите название товара');
             if (!form.category.trim()) throw new Error('Выберите категорию товара');
+            const subcategory = resolveSubcategory(form.category, form.subcategory, isCreateMode);
+            const typeFields = resolveProductTypeFields(form, isCreateMode ? null : (productQuery.data ?? null), isCreateMode);
 
             if (form.basePrice !== "") {
                 const parsedBase = Number(form.basePrice);
@@ -194,13 +198,12 @@ export function useProductForm(id?: string) {
             }));
 
             const cover = await persistImage(form.cover);
-            const subcategory = form.subcategory.trim() || form.category.trim();
             const payload: Record<string, unknown> = {
                 name: form.name.trim(),
                 description: form.description,
                 category: form.category.trim(),
                 subcategory,
-                ...(form.type.trim() ? {type: form.type.trim()} : {}),
+                ...typeFields,
                 status: form.status,
                 price: resolvedBasePrice,
                 previewImage: cover,
@@ -221,7 +224,10 @@ export function useProductForm(id?: string) {
             setSavedSnapshot(buildSnapshot(nextState));
             setUploadError(null);
             queryClient.setQueryData(["admin-product", savedProduct.id], savedProduct);
-            await queryClient.invalidateQueries({queryKey: ["admin-products"]});
+            await Promise.all([
+                queryClient.invalidateQueries({queryKey: ["admin-products"]}),
+                queryClient.invalidateQueries({queryKey: ["admin-catalog-labels"]}),
+            ]);
         },
     });
 
@@ -235,27 +241,6 @@ export function useProductForm(id?: string) {
             await queryClient.invalidateQueries({queryKey: ["admin-products"]});
         },
     });
-
-    const categoryOptions = useMemo(() => {
-        const dbCategories = Object.keys(labelsQuery.data?.categories ?? {});
-        return Array.from(
-            new Set([
-                ...CATEGORIES,
-                ...dbCategories,
-                ...(form.category ? [form.category] : []),
-            ].filter(Boolean)),
-        );
-    }, [labelsQuery.data?.categories, form.category]);
-
-    const subcategoryOptions = useMemo(() => {
-        const dbSubcategories = Object.keys(labelsQuery.data?.subcategories ?? {});
-        return Array.from(
-            new Set([
-                ...dbSubcategories,
-                ...(form.subcategory ? [form.subcategory] : []),
-            ].filter(Boolean)),
-        );
-    }, [labelsQuery.data?.subcategories, form.subcategory]);
 
     const setProductCover = (src: string) => setForm(prev => ({...prev, cover: src}));
 
@@ -275,8 +260,12 @@ export function useProductForm(id?: string) {
         status: form.status,
         category: form.category,
         subcategory: form.subcategory,
-        categoryOptions,
-        subcategoryOptions,
+        type: form.type,
+        subtype: form.subtype,
+        catalogTypeLabel: form.catalogTypeLabel,
+        currentTypeLabel: labelsQuery.data?.types?.[form.type.trim().toLowerCase()] ?? "",
+        categoryOptions: CATEGORIES,
+        subcategoryOptions: Object.keys(labelsQuery.data?.subcategories ?? {}),
         basePrice: form.basePrice,
         note: form.note,
         cover: form.cover,
@@ -295,12 +284,11 @@ export function useProductForm(id?: string) {
         setName: (value: string) => setForm(prev => ({...prev, name: value})),
         setDescription: (value: string) => setForm(prev => ({...prev, description: value})),
         setStatus: (value: string) => setForm(prev => ({...prev, status: value})),
-        setCategory: (value: string) => setForm(prev => ({
-            ...prev,
-            category: value,
-            subcategory: !prev.subcategory || prev.subcategory === prev.category ? "" : prev.subcategory,
-        })),
+        setCategory: (value: string) => setForm(prev => changeProductCategory(prev, value)),
         setSubcategory: (value: string) => setForm(prev => ({...prev, subcategory: value})),
+        setType: (value: string) => setForm(prev => ({...prev, type: value, catalogTypeLabel: ""})),
+        setSubtype: (value: string) => setForm(prev => ({...prev, subtype: value})),
+        setCatalogTypeLabel: (value: string) => setForm(prev => ({...prev, catalogTypeLabel: value})),
         setBasePrice: (value: string) => setForm(prev => ({...prev, basePrice: value})),
         setNote: (value: string) => setForm(prev => ({...prev, note: value})),
 

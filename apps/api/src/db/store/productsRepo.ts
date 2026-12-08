@@ -6,6 +6,7 @@ import {
 } from "@drizzle/schema";
 import { and, asc, count, eq, exists, gte, inArray, lte } from "drizzle-orm";
 import { buildProductSearchSql } from "./productSearch";
+import { activeProduct } from "./productVisibility";
 
 export type CatalogLabels = {
   categories: Record<string, string>;
@@ -111,6 +112,7 @@ export async function counts(
     .from(productsInProducts)
     .where(
       and(
+        activeProduct(),
         searchSql,
         hasVariantFilters
           ? exists(

@@ -17,7 +17,7 @@ export function MessagesTablePage() {
             <div className="mx-auto w-full max-w-[1440px]">
                 <PageHeader
                     title="Сообщения"
-                    description={`Обращения из формы «Связаться с нами» · messages.messages (${data.length})`}
+                    description={`Обращения из формы «Связаться с нами» (${data.length})`}
                 />
                 {isLoading && (
                     <p className="mt-5 text-sm text-muted-foreground">Загружаем сообщения…</p>

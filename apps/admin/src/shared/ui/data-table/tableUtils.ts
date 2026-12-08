@@ -6,7 +6,7 @@ export function getUniqueStatuses<T extends {status?: string | null}>(data: read
         }
     }
 
-    const totalCount = Object.values(statusInfo).reduce((sum, count) => sum + count, 0);
+    const totalCount = data.length;
 
     return [
         {label: "all", count: totalCount},

@@ -294,6 +294,13 @@ function ProductForm({id}: {id?: string}) {
                         subcategory={form.subcategory}
                         subcategoryOptions={form.subcategoryOptions}
                         onSubcategoryChange={form.setSubcategory}
+                        type={form.type}
+                        subtype={form.subtype}
+                        catalogTypeLabel={form.catalogTypeLabel}
+                        currentTypeLabel={form.currentTypeLabel}
+                        onTypeChange={form.setType}
+                        onSubtypeChange={form.setSubtype}
+                        onCatalogTypeLabelChange={form.setCatalogTypeLabel}
                         basePrice={form.basePrice}
                         onBasePriceChange={form.setBasePrice}
                     />

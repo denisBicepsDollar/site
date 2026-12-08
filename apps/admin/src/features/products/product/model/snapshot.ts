@@ -15,6 +15,8 @@ export function buildSnapshot(state) {
         category: state.category,
         subcategory: state.subcategory ?? "",
         type: state.type ?? "",
+        subtype: state.subtype ?? "",
+        catalogTypeLabel: state.catalogTypeLabel ?? "",
         basePrice: toNumberOrEmpty(state.basePrice),
         note: state.note,
         cover: state.cover,

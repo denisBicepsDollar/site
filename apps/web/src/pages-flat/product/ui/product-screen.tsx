@@ -764,9 +764,14 @@ export default function ProductScreen({
                 )}
               </div>
             </Reveal>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-5 gap-y-12 pb-3 ">
+            <div
+              role="region"
+              aria-label="Похожие растения"
+              tabIndex={0}
+              className="grid grid-flow-col auto-cols-[minmax(180px,1fr)] gap-5 overflow-x-auto overscroll-x-contain pb-4 snap-x snap-mandatory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            >
               {related.map((p, i) => (
-                <Reveal key={p.id} delay={i * 0.06}>
+                <Reveal key={p.id} delay={i * 0.06} className="min-w-0 snap-start [&>div]:h-full">
                   <ProductCard product={p} />
                 </Reveal>
               ))}

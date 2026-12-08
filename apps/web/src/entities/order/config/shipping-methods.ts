@@ -52,3 +52,25 @@ export const shippingMethodsConfig: ShippingConfigNode[] = [
     ],
   },
 ];
+
+/** Human-readable delivery label for the order confirmation, including older records. */
+export function getOrderDeliveryTitle(order: {
+  deliveryMethod: string;
+  deliveryCompany: string | null;
+  deliveryType: string | null;
+  pochtaTariffName: string | null;
+  cdekTariffName: string | null;
+}): string {
+  if (order.deliveryMethod === "pickup") return "Самовывоз";
+  const company = order.deliveryCompany === "russian_post"
+    ? "Почта России"
+    : order.deliveryCompany === "cdek" ? "СДЭК" : "Доставка";
+  const method = order.deliveryType === "pickup_post_office"
+    ? "В отделение"
+    : order.deliveryType === "courier" ? "Курьером до двери" : null;
+  const rawTariff = (order.pochtaTariffName || order.cdekTariffName)?.trim();
+  // Stored names may be internal IDs in older records, rather than labels.
+  const tariff = rawTariff && !/^(pickup|delivery|pickup_post_office|courier|russian_post|cdek)$/i.test(rawTariff)
+    ? rawTariff : null;
+  return [company, method, tariff].filter((part, index, parts) => part && parts.indexOf(part) === index).join(" · ");
+}

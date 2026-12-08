@@ -189,13 +189,18 @@ docker compose -f docker-compose.monitoring.yml --env-file .env.monitoring up -d
 ## 7. Проверки и продакшен
 
 ```bash
-npm run test:api              # тесты API и конфигов (не требуют живой БД)
+npm test                      # все автоматические тесты
+npm run test:admin            # форма товара, фото и таблицы админки
+npm run test:web              # корзина, каталог и клиент обращений
+npm run test:api              # HTTP, авторизация, API и конфиги
 npm run test:ui               # тесты @site/ui
 npm run lint --workspace api  # линтер API
 npm run lint --workspace admin # линтер админки
 npm run build --workspace api  # сборка API
 npm run build --workspace admin # сборка админки
 ```
+
+Тесты запускаются без внешнего сервера PostgreSQL: часть сценариев использует встроенную PostgreSQL (PGlite), остальные вызовы БД и внешних сервисов заменяются заглушками. Это unit- и HTTP-тесты, не полные браузерные E2E-тесты и не проверка интеграции с развёрнутым сервером БД.
 
 - `docker-compose.yml` + `docker-compose.dev.yml` — nginx, api, db, certbot (пути рассчитаны на раскладку сервера).
 - Деплой на сервер: `deploy.sh` (запускается CI при пуше в `main`).

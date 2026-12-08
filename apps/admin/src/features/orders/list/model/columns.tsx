@@ -18,11 +18,12 @@ function getOrderStatusTone(status: string): StatusTone {
     return "info";
 }
 
-export const columns = [
+export function createOrderColumns({onDeleteOrder}: {onDeleteOrder: (order: AdminOrder) => void}) {
+    return [
     {
         id: "orderNumber",
         accessorFn: (row: AdminOrder) => row.orderNumber,
-        sortingFn: (rowA: {original: AdminOrder}, rowB: {original: AdminOrder}) =>
+        sortFn: (rowA: {original: AdminOrder}, rowB: {original: AdminOrder}) =>
             rowA.original.id - rowB.original.id,
         header: "Заказ",
         cell: ({row}: {row: {original: AdminOrder}}) => (
@@ -78,6 +79,8 @@ export const columns = [
     {
         accessorKey: "status",
         header: "Статус",
+        sortFn: (a: {original: AdminOrder}, b: {original: AdminOrder}) =>
+            (ORDER_STATUS_LABELS[a.original.status] ?? a.original.status).localeCompare(ORDER_STATUS_LABELS[b.original.status] ?? b.original.status, "ru"),
         filterFn: filterFn_equalsString,
         cell: ({row}: {row: {original: AdminOrder}}) => (
             <StatusBadge tone={getOrderStatusTone(row.original.status)}>
@@ -89,7 +92,10 @@ export const columns = [
         id: "actions",
         enableHiding: false,
         cell: ({row}: {row: {original: AdminOrder}}) => (
-            <RowActionsMenu id={row.original.id} triggerClassName="hover:bg-muted" actions={[]} />
+            <RowActionsMenu id={row.original.id} triggerClassName="hover:bg-muted" actions={[
+                {label: "Удалить заказ", className: "text-red-600", onClick: () => onDeleteOrder(row.original)},
+            ]} />
         ),
     },
 ];
+}
