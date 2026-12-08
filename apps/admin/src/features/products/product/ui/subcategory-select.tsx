@@ -1,49 +1,30 @@
-import {useState} from "react";
-import {Input} from "@site/ui/input";
 import {Label} from "@site/ui/label";
-import {INDOOR_SUBCATEGORIES} from "../constants.ts";
+import {INDOOR_SUBCATEGORY_LABELS, isIndoorCategory} from "../constants.ts";
+import {EditableDropdown} from "./editable-dropdown.tsx";
 
-type Props = {value: string; onChange: (value: string) => void};
+type Props = {
+    category: string;
+    value: string;
+    onChange: (value: string) => void;
+    options?: Record<string, string>;
+};
 
-export function IndoorSubcategorySelect({value, onChange}: Props) {
-    const [custom, setCustom] = useState(() => Boolean(value && !INDOOR_SUBCATEGORIES.includes(value)));
-    // Existing products may hydrate after the component has mounted.
-    const isCustom = custom || Boolean(value && !INDOOR_SUBCATEGORIES.includes(value));
-    const selected = isCustom ? "custom" : value;
+export function SubcategorySelect({category, value, onChange, options = {}}: Props) {
+    const choices = isIndoorCategory(category)
+        ? INDOOR_SUBCATEGORY_LABELS
+        : Object.fromEntries(Object.entries(options).filter(([key]) => !(key in INDOOR_SUBCATEGORY_LABELS) && key !== "fooliage"));
+    // Preserve the historical misspelling until the administrator chooses a new value.
+    const displayValue = value === "fooliage" && isIndoorCategory(category)
+        ? "Декоративно-лиственные (старый код: fooliage)"
+        : choices[value] ?? value;
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="product-subcategory" className="text-sm font-medium text-zinc-500">
-                Подкатегория
-            </Label>
-            <select
-                id="product-subcategory"
-                value={selected}
-                onChange={(event) => {
-                    const next = event.target.value;
-                    setCustom(next === "custom");
-                    onChange(next === "custom" ? "" : next);
-                }}
-                className="h-9 rounded-lg border border-zinc-300 bg-transparent px-2 text-sm dark:border-zinc-600"
-            >
-                <option value="">Выберите подкатегорию</option>
-                {INDOOR_SUBCATEGORIES.map((option) => <option key={option} value={option}>{option}</option>)}
-                <option value="custom">Своя подкатегория</option>
-            </select>
-            {isCustom && (
-                <div className="flex flex-col gap-1">
-                    <Label htmlFor="product-custom-subcategory" className="sr-only">Своя подкатегория</Label>
-                    <Input
-                        id="product-custom-subcategory"
-                        value={value}
-                        placeholder="Например, tropical"
-                        onChange={(event) => onChange(event.target.value)}
-                        aria-describedby="subcategory-hint"
-                        className="h-9 w-40 rounded-lg"
-                    />
-                    <span id="subcategory-hint" className="text-xs text-zinc-500">Латиница, цифры, дефис или _</span>
-                </div>
-            )}
+            <Label htmlFor="product-subcategory" className="text-sm font-medium text-zinc-500">Подкатегория</Label>
+            <div className="w-56 max-w-full">
+                <EditableDropdown id="product-subcategory" value={value} displayValue={displayValue} onChange={onChange}
+                                  options={choices} label="подкатегорию" placeholder="Не выбрана"/>
+            </div>
         </div>
     );
 }

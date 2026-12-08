@@ -13,11 +13,12 @@ test('new product category choices use storefront slugs and Russian labels', () 
   assert.deepEqual(getSizePresets('Комнатные'), getSizePresets('indoor'));
 });
 
-test('indoor subcategory is required and accepts presets or custom Latin slugs', () => {
-  assert.deepEqual(INDOOR_SUBCATEGORIES, ['fooliage', 'flowering']);
+test('indoor subcategory is optional and accepts presets or custom Latin slugs', () => {
+  assert.deepEqual(INDOOR_SUBCATEGORIES, ['foliage', 'flowering']);
   for (const value of INDOOR_SUBCATEGORIES) assert.equal(resolveSubcategory('indoor', value, true), value);
   assert.equal(resolveSubcategory('indoor', ' Tropical_Plants-2 ', true), 'tropical_plants-2');
-  for (const value of ['', 'цветы', 'some space', '---', '123', 'a/b']) {
+  assert.equal(resolveSubcategory('indoor', '', true), null);
+  for (const value of ['цветы', 'some space', '---', '123', 'a/b']) {
     assert.throws(() => resolveSubcategory('indoor', value, true));
   }
   assert.throws(() => resolveSubcategory('arbitrary', 'test', true));
@@ -30,9 +31,9 @@ test('changing category resets the previous subcategory without mutating state',
   assert.equal(previous.subcategory, 'flowering');
 });
 
-test('garden creation and editing of historical products keep their existing behavior', () => {
-  assert.equal(resolveSubcategory('outdoor', '', true), 'outdoor');
+test('garden and indoor products can clear subcategories without changing historical values', () => {
+  assert.equal(resolveSubcategory('outdoor', '', true), null);
   assert.equal(resolveSubcategory('outdoor', 'Пион', true), 'Пион');
   assert.equal(resolveSubcategory('Комнатные', 'Ароидные', false), 'Ароидные');
-  assert.equal(resolveSubcategory('indoor', '', false), 'indoor');
+  assert.equal(resolveSubcategory('indoor', '', false), null);
 });

@@ -54,6 +54,12 @@ export function useProductForm(id?: string) {
         staleTime: 60_000,
     });
 
+    const typeOptionsQuery = useQuery({
+        queryKey: ["admin-product-type-options"],
+        queryFn: productsApi.getTypeOptions,
+        staleTime: 60_000,
+    });
+
     const item = isCreateMode ? createItem : (productQuery.data ?? null);
 
     const [form, setForm] = useState(() => createFormState(isCreateMode ? createItem : null));
@@ -227,6 +233,7 @@ export function useProductForm(id?: string) {
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: ["admin-products"]}),
                 queryClient.invalidateQueries({queryKey: ["admin-catalog-labels"]}),
+                queryClient.invalidateQueries({queryKey: ["admin-product-type-options"]}),
             ]);
         },
     });
@@ -262,10 +269,15 @@ export function useProductForm(id?: string) {
         subcategory: form.subcategory,
         type: form.type,
         subtype: form.subtype,
+        subtypeCode: form.subtypeCode,
         catalogTypeLabel: form.catalogTypeLabel,
         currentTypeLabel: labelsQuery.data?.types?.[form.type.trim().toLowerCase()] ?? "",
         categoryOptions: CATEGORIES,
-        subcategoryOptions: Object.keys(labelsQuery.data?.subcategories ?? {}),
+        subcategoryOptions: labelsQuery.data?.subcategories ?? {},
+        typeOptions: Object.fromEntries(Object.entries({
+            ...Object.fromEntries((typeOptionsQuery.data ?? []).map((type) => [type, type])),
+            ...labelsQuery.data?.types,
+        }).filter(([type]) => /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i.test(type) && /[a-z]/i.test(type)).sort(([a], [b]) => a.localeCompare(b))),
         basePrice: form.basePrice,
         note: form.note,
         cover: form.cover,
@@ -287,6 +299,7 @@ export function useProductForm(id?: string) {
         setCategory: (value: string) => setForm(prev => changeProductCategory(prev, value)),
         setSubcategory: (value: string) => setForm(prev => ({...prev, subcategory: value})),
         setType: (value: string) => setForm(prev => ({...prev, type: value, catalogTypeLabel: ""})),
+        setSubtypeCode: (value: string) => setForm(prev => ({...prev, subtypeCode: value})),
         setSubtype: (value: string) => setForm(prev => ({...prev, subtype: value})),
         setCatalogTypeLabel: (value: string) => setForm(prev => ({...prev, catalogTypeLabel: value})),
         setBasePrice: (value: string) => setForm(prev => ({...prev, basePrice: value})),

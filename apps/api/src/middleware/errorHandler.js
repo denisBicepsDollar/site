@@ -9,6 +9,19 @@ import getLogger from "../utils/logger.js";
 import {loggerStorage} from "./requestContext.js";
 
 const moduleName = 'Middleware'
+
+// PostgreSQL error messages and Drizzle's query/params can contain private form data.
+// Only expose SQLSTATE, never the driver's message, detail, query or parameters.
+export function databaseSqlState(err) {
+    const visited = new Set();
+    let current = err;
+    while (current && typeof current === 'object' && !visited.has(current)) {
+        visited.add(current);
+        if (typeof current.code === 'string' && /^[0-9A-Z]{5}$/.test(current.code)) return current.code;
+        current = current.cause;
+    }
+    return undefined;
+}
 // eslint-disable-next-line no-unused-vars
 export default function errorHandler(err, req, res, _next) {
 
@@ -105,18 +118,21 @@ export default function errorHandler(err, req, res, _next) {
 
     const isDev = config.env === 'development';
 
+    const sqlState = databaseSqlState(err);
+    const isDatabaseError = err.name === 'DrizzleQueryError' || Boolean(sqlState);
     log.error({
         status: 500,
         errorType: err.name || 'Error',
-        message: err.message,
+        ...(isDatabaseError
+            ? {sqlState, message: 'Database operation failed'}
+            : {message: err.message, stack: err.stack}),
         request_id,
-        stack: err.stack
     }, 'Internal Server Crash');
 
     return res.status(500).json({
         status: 'error',
         request_id,
         message: 'Internal server error',
-        ...(isDev && {details: err.message, stack: err.stack})
+        ...(isDev && !isDatabaseError && {details: err.message, stack: err.stack})
     });
 }

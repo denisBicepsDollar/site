@@ -219,7 +219,7 @@ export function ProductList() {
   return (
     <>
       {/* Сетка карточек */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,min(200px,100%))] gap-4">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}

@@ -14,6 +14,7 @@ adminRouter.post("/products/images", receiveProductImage, uploadProductImage);
 adminRouter.patch("/products/bulk", productController.bulkUpdate);
 adminRouter.post("/products/bulk-delete", productController.bulkRemove);
 adminRouter.delete("/products/bulk", productController.bulkRemove);
+adminRouter.get("/products/type-options", productController.listTypeOptions);
 adminRouter.get("/products/:id", productController.getOne);
 adminRouter.post("/products", productController.create);
 adminRouter.patch("/products/:id", productController.update);

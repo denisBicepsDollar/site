@@ -58,7 +58,9 @@ export function getSubcategoryLabel(
   key: string,
   labels?: CatalogLabels,
 ): string {
-  return lookupLabel(key, labels?.subcategories, labels?.types);
+  const defaults: Record<string, string> = {foliage: "Декоративно-лиственные", fooliage: "Декоративно-лиственные", flowering: "Цветущие"};
+  const trimmed = key.trim();
+  return findInMap(labels?.subcategories, trimmed) ?? findInMap(labels?.types, trimmed) ?? defaults[trimmed.toLowerCase()] ?? key;
 }
 
 export function getTypeLabel(key: string, labels?: CatalogLabels): string {
