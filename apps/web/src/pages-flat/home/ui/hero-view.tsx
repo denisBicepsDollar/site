@@ -118,22 +118,22 @@ export function HeroView({
 
   return (
     <section ref={ref} id="top">
-      <div className="relative grid gap-12 lg:grid-cols-12 lg:gap-10">
+      <div className="relative grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-12 lg:gap-10">
         {/* текст */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.05 }}
             className="flex items-center gap-3"
           >
-            <span className="h-px w-12 bg-clay" />
+            <span className="h-px w-8 shrink-0 bg-clay sm:w-12" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-leaf">
               Магазин комнатных и садовых растений
             </span>
           </motion.div>
 
-          <h1 className="mt-7 font-display text-[clamp(3.4rem,9.5vw,8rem)] font-medium leading-[0.92] tracking-tight text-forest">
+          <h1 className="mt-7 font-display text-[clamp(2.4rem,9.5vw,8rem)] font-medium leading-[0.92] tracking-tight text-forest">
             {["Подарок,", "знакомства"].map((t, i) => (
               <span key={t} className="block overflow-hidden pb-1">
                 <motion.span
@@ -172,9 +172,8 @@ export function HeroView({
             transition={{ duration: 0.8, delay: 0.6 }}
             className="mt-7 max-w-md text-[15px] leading-relaxed text-ink/65 md:text-base"
           >
-            Комнатные растения, садовые культуры и всё для ухода. Поможем
-            выбрать, привезём за три часа и научим заботиться — бесплатно и
-            навсегда.
+            Комнатные растения и садовые культуры для жизни в окружении природы.
+            Наполняем дом и участок живой красотой, свежестью и вдохновением каждый день.
           </motion.p>
 
           <motion.div
@@ -211,14 +210,14 @@ export function HeroView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1, delay: 0.9 }}
-            className="mt-14 grid max-w-lg grid-cols-2 gap-6 border-t border-forest/10 pt-7"
+            className="mt-14 grid max-w-lg grid-cols-1 gap-6 min-[320px]:grid-cols-2 border-t border-forest/10 pt-7"
           >
             {[
               [productsCountLabel, "видов в наличии"],
-              ["12 лет", "выращиваем сами"],
+              ["Выращиваем сами", "заботимся о качестве"],
             ].map(([n, l]) => (
               <div key={l}>
-                <p className="font-display text-3xl font-semibold text-forest md:text-4xl">
+                <p className="font-display text-[clamp(1rem,5vw,1.875rem)] font-semibold text-forest md:text-4xl">
                   {n}
                 </p>
                 <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-ink/45">

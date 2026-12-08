@@ -1,9 +1,14 @@
-import { Suspense, type ReactNode } from "react";
+import { type ReactNode } from "react";
+import { getSiteUrl } from "@/shared/config";
 import { ProductsLayoutShell } from "@/widgets/catalog-sidebar";
 import {
   getCachedCatalogLabels,
   getCachedCatalogProducts,
 } from "@/shared/api/server";
+
+// Catalog data is fetched per request; block before streaming so missing routes
+// return a real 404 instead of a soft 404 to search engines.
+export const dynamic = "force-dynamic";
 
 async function ProductsLayoutLoader({ children }: { children: ReactNode }) {
   const [initialLabels, firstPage] = await Promise.all([
@@ -17,28 +22,13 @@ async function ProductsLayoutLoader({ children }: { children: ReactNode }) {
     <ProductsLayoutShell
       initialLabels={initialLabels}
       initialMeta={initialMeta}
+      siteUrl={getSiteUrl()}
     >
       {children}
     </ProductsLayoutShell>
   );
 }
 
-function ProductsLayoutFallback() {
-  return (
-    <div aria-hidden="true">
-      <div className="h-10" />
-      <p className="mt-2 text-muted-foreground">
-        Посмотрите нашу коллекцию товаров
-      </p>
-      <div className="mb-8 min-h-svh w-full" />
-    </div>
-  );
-}
-
-export default function ProductsLayout({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={<ProductsLayoutFallback />}>
-      <ProductsLayoutLoader>{children}</ProductsLayoutLoader>
-    </Suspense>
-  );
+export default async function ProductsLayout({ children }: { children: ReactNode }) {
+  return await ProductsLayoutLoader({ children });
 }

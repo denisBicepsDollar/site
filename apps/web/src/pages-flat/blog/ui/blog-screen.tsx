@@ -58,7 +58,7 @@ export const BlogScreen = ({
         return (
             <section className={cn("py-24", className)}>
                 <div className="container">
-                    <h2 className="mb-3 text-3xl font-semibold md:text-4xl">{heading}</h2>
+                    <h1 className="mb-3 text-3xl font-semibold md:text-4xl">{heading}</h1>
                     <p className="mb-6 text-muted-foreground">
                         Статьи об уходе за растениями появятся здесь скоро.
                     </p>
@@ -79,9 +79,9 @@ export const BlogScreen = ({
             <div className="container">
                 <div className="mb-8 flex flex-col justify-between md:mb-14 md:flex-row md:items-end lg:mb-16">
                     <div>
-                        <h2 className="mb-3 text-3xl font-semibold md:mb-4 md:text-4xl lg:mb-6">
+                        <h1 className="mb-3 text-3xl font-semibold md:mb-4 md:text-4xl lg:mb-6">
                             {heading}
-                        </h2>
+                        </h1>
                     </div>
                     <div className="mt-8 flex shrink-0 items-center justify-start gap-2">
                         <Button

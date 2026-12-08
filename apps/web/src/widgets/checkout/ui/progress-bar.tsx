@@ -1,8 +1,8 @@
 import {Check, CreditCard, Truck} from "lucide-react";
 import {cn} from "@site/ui/lib/utils";
 
-{/* Progress Steps */
-}
+export function ProgressBar({ currentStep }: { currentStep: number }) {
+  return (
 <div className="flex items-center justify-start gap-4 sm:gap-6 py-4">
     {[
         {step: 1, label: "Shipping", icon: Truck},
@@ -49,3 +49,5 @@ import {cn} from "@site/ui/lib/utils";
         </div>
     ))}
 </div>
+  );
+}

@@ -1,7 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { getPublicSiteUrl } from "@/shared/config";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   decodeRouteSegment,
   getCategoryLabel,
@@ -11,8 +10,9 @@ import {
   useProductsCatalog,
 } from "@/entities/product";
 
-export function ProductsHeader() {
+export function ProductsHeader({ siteUrl }: { siteUrl: string }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { labels } = useProductsCatalog();
 
   const segments = pathname.split("/").filter(Boolean);
@@ -21,7 +21,7 @@ export function ProductsHeader() {
   const subcategory =
     segments[0] === "products" ? decodeRouteSegment(segments[2]) : undefined;
   const type =
-    segments[0] === "products" ? decodeRouteSegment(segments[3]) : undefined;
+    segments[0] === "products" ? (decodeRouteSegment(segments[3]) ?? searchParams.get("type")?.trim() ?? undefined) : undefined;
 
   const categoryTitle = category
     ? getCategoryPageTitle(category, labels)
@@ -42,7 +42,6 @@ export function ProductsHeader() {
     categoryTitle ||
     "Все товары";
 
-  const siteUrl = getPublicSiteUrl();
   const breadcrumbItems: Array<{ name: string; item: string }> = [
     { name: "Главная", item: `${siteUrl}/` },
     { name: "Каталог", item: `${siteUrl}/products` },
@@ -83,7 +82,7 @@ export function ProductsHeader() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\u003c"),
         }}
       />
       <h1 className="text-3xl sm:text-4xl font-medium tight">

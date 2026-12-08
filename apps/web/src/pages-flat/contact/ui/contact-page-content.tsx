@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Label } from "@/shared/ui/label";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldLabel } from "@/shared/ui/field";
@@ -33,6 +36,7 @@ type FormStatus =
 
 export function ContactPageContent() {
   const [form, setForm] = useState<ContactFormState>(initialForm);
+  const [agreeToPersonalData, setAgreeToPersonalData] = useState(false);
   const [status, setStatus] = useState<FormStatus>({ type: "idle" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -75,6 +79,10 @@ export function ContactPageContent() {
       errors.name = "Минимум 2 символа";
     }
 
+    if (!agreeToPersonalData) {
+      errors.consent = "Необходимо согласие на обработку персональных данных";
+    }
+
     return errors;
   };
 
@@ -108,6 +116,7 @@ export function ContactPageContent() {
 
     setStatus({ type: "success", id: result.data.id });
     setForm(initialForm);
+    setAgreeToPersonalData(false);
     setFieldErrors({});
   };
 
@@ -127,15 +136,10 @@ export function ContactPageContent() {
             value: "info@zelenyeusy.ru",
           },
           {
-            icon: "phone",
-            label: "Телефон",
-            value: "+7 (919) 292-63-24",
-          },
-          {
             icon: "map",
             label: "Адрес и режим работы",
             value: "Брянская обл., г. Новозыбков · Пн–Вс 10:00–20:00",
-            className: "col-span-2",
+            className: "md:col-span-2",
           },
         ]}
       >
@@ -251,6 +255,38 @@ export function ContactPageContent() {
             )}
           </Field>
 
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="contact-consent"
+              aria-labelledby="contact-consent-text"
+              checked={agreeToPersonalData}
+              disabled={isSending}
+              required
+              aria-invalid={Boolean(fieldErrors.consent) || undefined}
+              aria-describedby={fieldErrors.consent ? "contact-consent-error" : undefined}
+              onCheckedChange={(checked) => {
+                setAgreeToPersonalData(checked === true);
+                if (checked === true) {
+                  setFieldErrors((previous) => {
+                    const next = { ...previous };
+                    delete next.consent;
+                    return next;
+                  });
+                  if (status.type === "error") setStatus({ type: "idle" });
+                }
+              }}
+            />
+            <span id="contact-consent-text" className="text-sm leading-relaxed">
+              <Label htmlFor="contact-consent" className="cursor-pointer">Я даю</Label>{" "}
+              <Link href="/consent" target="_blank" rel="noopener noreferrer" className="font-medium text-forest underline underline-offset-2 hover:text-clay">Согласие на обработку персональных данных</Link>{" "}
+              и ознакомлен с{" "}
+              <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-forest underline underline-offset-2 hover:text-clay">Политикой конфиденциальности</Link>
+            </span>
+          </div>
+          {fieldErrors.consent && (
+            <p id="contact-consent-error" className="text-xs text-[var(--sp-rw-fg-destructive)]">{fieldErrors.consent}</p>
+          )}
+
           <Button
             className="w-full"
             type="submit"
@@ -266,8 +302,7 @@ export function ContactPageContent() {
           </Button>
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Нажимая «Отправить сообщение», вы соглашаетесь с обработкой
-            персональных данных. Если форма не работает, напишите нам на{" "}
+            Если форма не работает, напишите нам на{" "}
             <a
               className="font-medium text-forest underline underline-offset-2"
               href="mailto:info@zelenyeusy.ru"

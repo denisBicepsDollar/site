@@ -107,3 +107,9 @@ body {
 .sp-base-input {
   background-color: #ffffff;
 }
+
+/* Единый курсор для активных кнопок, включая кнопки с role="button".
+   Отключённые элементы сохраняют свои стили состояния. */
+:where(:is(button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]):not(:disabled):not([data-disabled]):not([aria-disabled="true"])) {
+  @apply cursor-pointer;
+}

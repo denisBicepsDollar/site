@@ -154,7 +154,7 @@ export function Textarea(ownProps: TextareaProps): React.ReactElement {
           "w-full outline-none disabled:cursor-not-allowed",
         )}
         data-slot="textarea"
-        {...(textareaProps as FieldPrimitive.Control.Props)}
+        {...(textareaProps as unknown as FieldPrimitive.Control.Props)}
         {...(inGroup && style !== undefined ? { style } : {})}
         ref={ref}
         render={(controlProps: React.ComponentProps<"textarea">) => (

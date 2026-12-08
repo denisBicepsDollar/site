@@ -47,7 +47,7 @@ export async function getCachedProductBySlug(slug: string): Promise<{
     const result = await getProductBySlug(slug, { noStore: true });
     return {
       data: result?.data ?? null,
-      isError: false,
+      isError: result?.isError ?? false,
     };
   } catch {
     return { data: null, isError: true };

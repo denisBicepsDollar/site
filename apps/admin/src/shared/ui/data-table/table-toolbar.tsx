@@ -70,7 +70,7 @@ export function ProductSummary({table, meta = undefined}) {
 
     return (
         <div
-            className="inline-flex items-center gap-2 rounded-full border border-black/[0.05] bg-white/75 px-4 py-1.5 text-[13px] text-[#6E6E73] shadow-sm backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-[#AEAEB2]">
+            className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-black/[0.05] bg-white/75 px-4 py-1.5 text-[13px] text-[#6E6E73] shadow-sm backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-[#AEAEB2]">
             <span>{totalCount} позиций</span>
 
             {activeCount > 0 && (
@@ -107,8 +107,8 @@ export function TableToolbar({table, statusesInfo, action, meta = undefined, onE
     const searchValue = String(table.state?.globalFilter ?? "");
 
     return (
-        <div className="flex flex-col gap-4 w-full sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-3">
+        <div className="flex w-full min-w-0 flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+            <div className="flex min-w-0 flex-col gap-3">
                 <div className="mt-4 w-full flex justify-center sm:justify-start">
                     <ProductSummary table={table} meta={meta}/>
                 </div>
@@ -167,8 +167,8 @@ export function TableToolbar({table, statusesInfo, action, meta = undefined, onE
                 </Tabs>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                <div className="relative w-full sm:w-72">
+            <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-row 2xl:w-auto">
+                <div className="relative w-full min-w-0 lg:w-72">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8E8E93]"/>
                     <Input
                         value={searchValue}
@@ -186,7 +186,7 @@ export function TableToolbar({table, statusesInfo, action, meta = undefined, onE
                 </div>
 
                 {(onExport || action) && (
-                    <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+                    <div className="grid w-full grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:flex lg:w-auto">
                         {onExport && (
                             <Button
                                 type="button"

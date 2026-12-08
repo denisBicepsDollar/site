@@ -106,7 +106,7 @@ const CardDropdown = () => {
                 href={productHref}
                 className="w-10 h-10 shrink-0 overflow-hidden rounded-md"
               >
-                <AspectRatio ratio={1}>
+                <AspectRatio ratio={1} className="">
                   <img
                     src={cartItem.previewImage || DEFAULT_IMAGE}
                     alt={cartItem.productName}

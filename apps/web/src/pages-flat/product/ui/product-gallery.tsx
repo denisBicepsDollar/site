@@ -39,7 +39,7 @@ export function ProductGallery({
           <Dialog.Trigger
             type="button"
             aria-label={`Увеличить фото товара ${name}`}
-            className="group block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-forest"
+            className="group relative block aspect-[3/4] w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-forest"
           >
             <motion.img
               key={activeImage}
@@ -51,7 +51,7 @@ export function ProductGallery({
               initial={{ opacity: 0, scale: 1.03 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="aspect-[3/4] w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover"
             />
             <span aria-hidden="true" className="absolute bottom-4 right-4 rounded-full bg-white/90 p-3 text-forest shadow transition group-hover:bg-white">
               <Maximize2 className="size-5" />
@@ -124,10 +124,12 @@ export function ProductGallery({
               ) : (
                 <>
                   {status === "loading" && <Loader2 aria-label="Загрузка фото" className="pointer-events-none absolute size-8 animate-spin text-forest/60" />}
-                  <img key={current} src={current} alt={`${name} — фото ${index + 1}`} draggable={false}
-                    onLoad={() => setImageState({src: current, status: "ready"})}
-                    onError={() => setImageState({src: current, status: "error"})}
-                    className="max-h-full max-w-[calc(100%-6rem)] select-none rounded-[18px] object-contain shadow-2xl" />
+                  <div className="pointer-events-none absolute inset-y-0 left-12 right-12 flex min-h-0 min-w-0 items-center justify-center overflow-hidden">
+                    <img key={current} src={current} alt={`${name} — фото ${index + 1}`} draggable={false}
+                      onLoad={() => setImageState({src: current, status: "ready"})}
+                      onError={() => setImageState({src: current, status: "error"})}
+                      className="pointer-events-auto h-auto max-h-full w-auto max-w-full select-none rounded-[18px] object-contain shadow-2xl" />
+                  </div>
                 </>
               )}
               {canNavigate && <button type="button" aria-label="Следующее фото" onClick={() => step(1)} className="absolute right-0 z-10 grid size-11 place-items-center rounded-full bg-white/90 text-forest shadow hover:bg-parchment"><ChevronRight aria-hidden="true" /></button>}

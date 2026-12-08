@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Eyebrow, Reveal } from "@/shared/ui/reveal";
 import { ProductGallery } from "./product-gallery";
+import { getProductBreadcrumbs, getRelatedProducts, getTypeCatalogHref } from "../lib/product-navigation";
 import { collectProductGalleryImages, DEFAULT_PRODUCT_IMAGE } from "./product-gallery-images";
 import {
   getCategoryLabel,
@@ -291,16 +292,8 @@ export default function ProductScreen({
     }
   };
 
-  const related = (products ?? [])
-    .filter(
-      (p) =>
-        p &&
-        p.id !== product.id &&
-        (!product.category ||
-          String(p.category ?? "").toLowerCase() ===
-            product.category.toLowerCase()),
-    )
-    .slice(0, 6);
+  const related = getRelatedProducts(product, products ?? []);
+  const breadcrumbs = getProductBreadcrumbs(product, labels);
 
   const categoryLabel = product.category
     ? getCategoryLabel(product.category, labels)
@@ -330,61 +323,18 @@ export default function ProductScreen({
       <div className="mx-auto">
         <Breadcrumb>
           <BreadcrumbList className="flex-wrap">
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href="/" />}>
-                Главная
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator>
-              <ChevronRight />
-            </BreadcrumbSeparator>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href="/products" />}>
-                Каталог
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            {product.category ? (
-              <>
-                <BreadcrumbSeparator>
-                  <ChevronRight />
-                </BreadcrumbSeparator>
+            {breadcrumbs.map((crumb, index) => (
+              <Fragment key={`${index}-${crumb.label}`}>
+                {index > 0 && <BreadcrumbSeparator><ChevronRight /></BreadcrumbSeparator>}
                 <BreadcrumbItem>
-                  <BreadcrumbLink
-                    render={
-                      <Link
-                        href={`/products/${encodeURIComponent(product.category)}`}
-                      />
-                    }
-                  >
-                    {categoryLabel}
-                  </BreadcrumbLink>
+                  {crumb.href ? (
+                    <BreadcrumbLink render={<Link href={crumb.href} />}>
+                      {crumb.label}
+                    </BreadcrumbLink>
+                  ) : <BreadcrumbPage>{crumb.label}</BreadcrumbPage>}
                 </BreadcrumbItem>
-              </>
-            ) : null}
-            {product.category && product.subcategory && subcategoryLabel ? (
-              <>
-                <BreadcrumbSeparator>
-                  <ChevronRight />
-                </BreadcrumbSeparator>
-                <BreadcrumbItem>
-                  <BreadcrumbLink
-                    render={
-                      <Link
-                        href={`/products/${encodeURIComponent(product.category)}/${encodeURIComponent(product.subcategory)}`}
-                      />
-                    }
-                  >
-                    {subcategoryLabel}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-              </>
-            ) : null}
-            <BreadcrumbSeparator>
-              <ChevronRight />
-            </BreadcrumbSeparator>
-            <BreadcrumbItem>
-              <BreadcrumbPage>{product.name}</BreadcrumbPage>
-            </BreadcrumbItem>
+              </Fragment>
+            ))}
           </BreadcrumbList>
         </Breadcrumb>
 
@@ -690,25 +640,20 @@ export default function ProductScreen({
                   Похожие{" "}
                   <em className="font-light italic text-clay">растения</em>
                 </h2>
-                {product.category && (
+                {product.type?.trim() && (
                   <Link
-                    href={`/products/${encodeURIComponent(product.category)}`}
+                    href={getTypeCatalogHref(product.type)}
                     className="text-[12px] font-bold uppercase text-leaf underline-offset-4 transition-colors hover:text-clay hover:underline"
                   >
-                    Все {categoryLabel.toLowerCase()}
+                    Все растения этого типа
                   </Link>
                 )}
               </div>
             </Reveal>
-            <div
-              role="region"
-              aria-label="Похожие растения"
-              tabIndex={0}
-              className="grid grid-flow-col auto-cols-[minmax(180px,1fr)] gap-x-3 px-3 overflow-x-auto overscroll-x-contain pb-4 snap-x snap-mandatory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-            >
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,min(220px,100%))] sm:gap-4">
               {related.map((p, i) => (
-                <Reveal key={p.id} delay={i * 0.06} className="min-w-0 snap-start [&>div]:h-full">
-                  <ProductCard product={p} />
+                <Reveal key={p.id} delay={i * 0.06} className="min-w-0 [&>div]:h-full">
+                  <ProductCard product={p} compactOnMobile />
                 </Reveal>
               ))}
             </div>

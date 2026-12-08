@@ -37,8 +37,6 @@ function ShippingNode({
 
   const isSelected = selectedPath[level] === item.id;
   const hasChildren = Boolean(item.variants && item.variants.length > 0);
-  const activeRussianPostType =
-    selectedPath[2] === "courier" ? "courier" : "pickup_post_office";
   const subtitle = [item.time, item.description].filter(Boolean).join(" · ");
 
   return (
@@ -74,11 +72,13 @@ function ShippingNode({
       </Card>
 
       {item.id === "delivery" && isSelected && <DeliveryAddress />}
-      {item.id === "russian_post" && isSelected && (
-        <div className="ml-0 sm:ml-6">
-          <RussianPost selectedType={activeRussianPostType} />
-        </div>
-      )}
+      {selectedPath[1] === "russian_post" &&
+        isSelected &&
+        (item.id === "pickup_post_office" || item.id === "courier") && (
+          <div className="ml-0 sm:ml-6">
+            <RussianPost selectedType={item.id} />
+          </div>
+        )}
       {item.id === "cdek" && isSelected && (
         <Card variant="inset" density="compact" className="ml-0 sm:ml-6">
           <CardContent className="text-xs text-muted-foreground">

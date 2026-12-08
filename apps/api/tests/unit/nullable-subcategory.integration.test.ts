@@ -52,7 +52,7 @@ describe('Nullable product subcategories', () => {
     if (server) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     if (pg) await pg.close();
   });
-  const save = (method: 'POST' | 'PATCH', id: string, payload: Record<string, unknown>) => fetch(`${base}/api/v1/admin/products${id ? `/${id}` : ''}`, {method, headers: {'Content-Type': 'application/json', cookie}, body: JSON.stringify({name: 'Растение', category: 'indoor', status: 'active', price: 100, variants: [], ...payload})});
+  const save = (method: 'POST' | 'PATCH', id: string, payload: Record<string, unknown>) => fetch(`${base}/api/v1/admin/products${id ? `/${id}` : ''}`, {method, headers: {'Content-Type': 'application/json', cookie}, body: JSON.stringify({name: 'Растение', category: 'indoor', status: 'active', price: 100, variants: [], ...(method === 'POST' ? {type: 'plant', subtypeCode: 'leaf'} : {}), ...payload})});
 
   it('creates both categories with null when subcategory is null, empty, or omitted', async () => {
     for (const values of [{category: 'outdoor', subcategory: null}, {category: 'outdoor', subcategory: ''}, {category: 'indoor', subcategory: null}, {category: 'indoor'}]) {
@@ -90,7 +90,7 @@ describe('Nullable product subcategories', () => {
     assert.equal((await fetch(`${base}/api/v1/admin/products/type-options`)).status, 401);
     const response = await fetch(`${base}/api/v1/admin/products/type-options`, {headers: {cookie}});
     assert.equal(response.status, 200);
-    assert.deepEqual((await response.json() as {data: string[]}).data, ['monstera', 'rare-plant']);
+    assert.deepEqual((await response.json() as {data: string[]}).data, ['monstera', 'plant', 'rare-plant']);
   });
 
   it('preserves legacy subtype and supports saving, reading and clearing the Latin code independently', async () => {
@@ -118,6 +118,19 @@ describe('Nullable product subcategories', () => {
     for (const subtypeCode of ['кириллица', '123', 'space code', 'a/b', 12]) {
       assert.equal((await save('POST', '', {subtypeCode})).status, 400);
     }
+  });
+
+  it('filters public catalog by type across categories, ignoring case and excluding drafts', async () => {
+    const active = await save('POST', '', {name: 'Садовая монстера', category: 'outdoor', type: 'monstera'});
+    const draft = await save('POST', '', {name: 'Скрытая монстера', status: 'draft', type: 'monstera'});
+    const other = await save('POST', '', {name: 'Фикус', type: 'ficus'});
+    assert.equal(active.status, 201); assert.equal(draft.status, 201); assert.equal(other.status, 201);
+    const response = await fetch(`${base}/api/v1/products?type=MONSTERA`);
+    assert.equal(response.status, 200);
+    const result = await response.json() as {data: Array<{name: string; type: string; category: string}>};
+    assert.ok(result.data.some(p => p.name === 'Активный' && p.category === 'indoor'));
+    assert.ok(result.data.some(p => p.name === 'Садовая монстера' && p.category === 'outdoor'));
+    assert.ok(result.data.every(p => p.type.toLowerCase() === 'monstera' && p.name !== 'Скрытая монстера'));
   });
 
   it('publishes Russian labels for the exact preset codes', async () => {

@@ -8,9 +8,9 @@ import {
     PaginationPrevious,
 } from "@/shared/ui/pagination";
 
-function getPageNumbers(currentPage, totalPages) {
+function getPageNumbers(currentPage: number, totalPages: number): Array<number | "ellipsis"> {
     const pages = Array.from({length: totalPages}, (_, i) => i + 1);
-    return pages.reduce((acc, page) => {
+    return pages.reduce<Array<number | "ellipsis">>((acc, page) => {
         if (page === 1 || page === totalPages || (page >= currentPage - 1 && page <= currentPage + 1)) {
             acc.push(page);
             return acc;
@@ -23,7 +23,7 @@ function getPageNumbers(currentPage, totalPages) {
     }, []);
 }
 
-function buildUrl(basePath, page, filters = {}) {
+function buildUrl(basePath: string, page: number, filters: Record<string, string> = {}) {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) {
         if (value && key !== "page") params.set(key, value);
@@ -38,7 +38,7 @@ export function ListingPagination({
                                       currentPage,
                                       totalPages,
                                       filters = {},
-                                  }) {
+                                  }: {basePath: string; currentPage: number; totalPages: number; filters?: Record<string, string>}) {
     if (totalPages <= 1) return null;
 
     const pageNumbers = getPageNumbers(currentPage, totalPages);
@@ -48,7 +48,7 @@ export function ListingPagination({
             <PaginationContent>
                 {currentPage > 1 && (
                     <PaginationItem>
-                        <PaginationPrevious href={buildUrl(basePath, currentPage - 1, filters)}/>
+                        <PaginationPrevious render={<a href={buildUrl(basePath, currentPage - 1, filters)} />}/>
                     </PaginationItem>
                 )}
                 {pageNumbers.map((page, index) =>
@@ -58,7 +58,7 @@ export function ListingPagination({
                         </PaginationItem>
                     ) : (
                         <PaginationItem key={page}>
-                            <PaginationLink href={buildUrl(basePath, page, filters)} isActive={page === currentPage}>
+                            <PaginationLink render={<a href={buildUrl(basePath, page, filters)} />} active={page === currentPage}>
                                 {page}
                             </PaginationLink>
                         </PaginationItem>
@@ -66,7 +66,7 @@ export function ListingPagination({
                 )}
                 {currentPage < totalPages && (
                     <PaginationItem>
-                        <PaginationNext href={buildUrl(basePath, currentPage + 1, filters)}/>
+                        <PaginationNext render={<a href={buildUrl(basePath, currentPage + 1, filters)} />}/>
                     </PaginationItem>
                 )}
             </PaginationContent>

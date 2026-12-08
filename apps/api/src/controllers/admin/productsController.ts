@@ -14,7 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const RU_TRANSLIT: Record<string, string> = {
   а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh",
-  з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o",
+  з: "z", и: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o",
   п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts",
   ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
 };
@@ -51,6 +51,41 @@ async function generateUniqueSlug(
     candidate = `${base}-${randomUUID().slice(0, 4)}`;
   }
   return `${base}-${randomUUID().slice(0, 8)}`;
+}
+
+// The three-digit number is unique within the pair of three-letter prefixes.
+// The table lock serializes allocation with other writers without changing legacy rows.
+function skuPrefix(type: string, subtypeCode: string): string {
+  const letters = (value: string) => value.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase();
+  return `${letters(type)}-${letters(subtypeCode)}`;
+}
+
+class ProductIdentifierError extends Error {}
+
+async function generateProductIdentifiers(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  name: string,
+  type: string,
+  subtypeCode: string,
+): Promise<{sku: string; slug: string}> {
+  const prefix = skuPrefix(type, subtypeCode);
+  const base = slugifyName(name).replace(/-+$/, "");
+  await tx.execute(sql`LOCK TABLE "products"."products" IN SHARE ROW EXCLUSIVE MODE`);
+  const result = await tx.execute<{sku: string | null; slug: string | null}>(sql`
+    SELECT sku, slug FROM products.products
+    WHERE lower(sku) LIKE ${prefix.toLowerCase() + '-%'}
+       OR lower(slug) LIKE ${base + '-' + prefix.toLowerCase() + '-%'}
+  `);
+  const usedSkus = new Set(result.rows.map(row => row.sku?.toLowerCase()).filter(Boolean));
+  const usedSlugs = new Set(result.rows.map(row => row.slug?.toLowerCase()).filter(Boolean));
+  for (let number = 1; number <= 999; number++) {
+    const sku = `${prefix}-${String(number).padStart(3, "0")}`;
+    const slug = `${base}-${sku.toLowerCase()}`;
+    if (!usedSkus.has(sku.toLowerCase()) && !usedSlugs.has(slug.toLowerCase())) {
+      return {sku, slug};
+    }
+  }
+  throw new ProductIdentifierError(`Все номера артикулов для ${prefix} заняты (001–999)`);
 }
 
 const statuses = ["active", "draft", "archived"] as const;
@@ -407,10 +442,18 @@ export async function create(req: Request, res: Response) {
     return res.status(400).json({ message: parsed.message });
   }
   const data = parsed.data;
+  if (!data.type || data.type.replace(/[^a-z]/gi, "").length < 3 || !data.subtypeCode || data.subtypeCode.replace(/[^a-z]/gi, "").length < 3) {
+    return res.status(400).json({message: "Для создания товара укажите в type и subtype не менее трёх латинских букв"});
+  }
+  if (data.sku) {
+    return res.status(400).json({message: "Артикул нового товара формируется автоматически"});
+  }
+  const type = data.type;
+  const subtypeCode = data.subtypeCode;
 
   try {
     const createdId = await db.transaction(async (tx) => {
-      const slug = await generateUniqueSlug(tx, data.name);
+      const {sku, slug} = await generateProductIdentifiers(tx, data.name, type, subtypeCode);
       const [product] = await tx.insert(productsInProducts).values({
         name: data.name,
         slug,
@@ -423,7 +466,7 @@ export async function create(req: Request, res: Response) {
         ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
         status: data.status,
         price: String(data.price),
-        sku: data.sku ?? `PLANT-${randomUUID().slice(0, 8).toUpperCase()}`,
+        sku,
         previewImage: data.previewImage,
         careInstructions: data.careInstructions,
         updated: new Date(),
@@ -456,6 +499,7 @@ export async function create(req: Request, res: Response) {
     const fullProduct = await findFullProduct(createdId);
     return res.status(201).json({ data: fullProduct });
   } catch (error) {
+    if (error instanceof ProductIdentifierError) return res.status(409).json({message: error.message});
     getLogger("adminProductsController").error({ error }, "failed to create admin product");
     return res.status(500).json({ message: "Could not create product" });
   }
@@ -475,6 +519,11 @@ export async function update(req: Request, res: Response) {
 
   try {
     const outcome = await db.transaction(async (tx) => {
+      if (data.sku) {
+        await tx.execute(sql`LOCK TABLE "products"."products" IN SHARE ROW EXCLUSIVE MODE`);
+        const duplicate = await tx.execute(sql`SELECT id FROM products.products WHERE lower(sku) = lower(${data.sku}) AND id <> ${id} LIMIT 1`);
+        if (duplicate.rows.length) throw new ProductIdentifierError("Артикул уже используется другим товаром");
+      }
       const [existing] = await tx
         .select({
           id: productsInProducts.id,
@@ -593,6 +642,7 @@ export async function update(req: Request, res: Response) {
     const fullProduct = await findFullProduct(id);
     return res.status(200).json({ data: fullProduct });
   } catch (error) {
+    if (error instanceof ProductIdentifierError) return res.status(409).json({message: error.message});
     getLogger("adminProductsController").error({ error, id }, "failed to update admin product");
     return res.status(500).json({ message: "Could not update product" });
   }

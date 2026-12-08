@@ -57,8 +57,9 @@ export function SelectedRowsBar({
             <div
                 role="toolbar"
                 aria-hidden={!visible}
+                inert={!visible}
                 className={cn(
-                    "fixed bottom-10 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background/95 p-2 px-4 shadow-xl backdrop-blur",
+                    "fixed bottom-4 left-1/2 z-50 flex w-max max-w-[calc(100vw-1.5rem)] max-h-[50dvh] -translate-x-1/2 flex-wrap items-center gap-2 overflow-y-auto rounded-2xl border bg-background/95 p-2 px-4 shadow-xl backdrop-blur sm:bottom-10 sm:rounded-full",
                     "transition-all duration-300 ease-out",
                     visible
                         ? "translate-y-0 opacity-100 scale-100"
@@ -78,7 +79,7 @@ export function SelectedRowsBar({
                 {onBulkStatusChange && statusActions.length > 0 && (
                     <>
                         <Separator orientation="vertical"/>
-                        <div className="flex items-center gap-1">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1">
                             {statusActions.map(({label}) => (
                                 <Button
                                     key={label}

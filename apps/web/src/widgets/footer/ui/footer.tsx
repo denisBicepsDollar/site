@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, Leaf, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Leaf, Mail, MapPin } from "lucide-react";
 
 const SOCIAL_LINKS = [
   {
@@ -34,8 +34,9 @@ const CUSTOMER_LINKS = [
 ];
 
 const LEGAL_LINKS = [
+  { label: "Пользовательское соглашение и Публичная оферта", href: "/terms" },
   { label: "Политика конфиденциальности", href: "/privacy" },
-  { label: "Пользовательское соглашение", href: "/terms" },
+  { label: "Согласие на обработку персональных данных", href: "/consent" },
 ];
 
 export function Footer() {
@@ -55,8 +56,8 @@ export function Footer() {
             </span>
           </Link>
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-cream/65">
-            Цветочная лавка комнатных и садовых растений. Семейное дело с 2005
-            года — бережно выращиваем и остаёмся на связи после покупки.
+            Магазин комнатных и садовых растений, выращенных с душой. Делимся
+            опытом, любим своё дело и остаёмся на связи после покупки.
           </p>
           <div className="mt-7 flex gap-3">
             {SOCIAL_LINKS.map((s) => (
@@ -131,18 +132,6 @@ export function Footer() {
                 strokeWidth={1.8}
               />
               <span>Пн–Вс 10:00–20:00 · заказы на сайте круглосуточно</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <Phone
-                className="mt-0.5 size-4 shrink-0 text-clay"
-                strokeWidth={1.8}
-              />
-              <a
-                href="tel:+79192926324"
-                className="transition-colors hover:text-cream"
-              >
-                +7 (919) 292-63-24
-              </a>
             </li>
             <li className="flex items-start gap-3">
               <Mail
