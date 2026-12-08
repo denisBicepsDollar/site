@@ -156,14 +156,14 @@ describe("Contact messages API (messages.messages)", () => {
 
     const valid = contactController.validateContactMessage({
       message: "  Нужна помощь с выбором растения  ",
-      phone: "+7 919 292 63 24",
+      phone: "+7 999 000 00 00",
     });
     assert.equal(valid.ok, true);
     if (valid.ok === true) {
       assert.equal(valid.values.message, "Нужна помощь с выбором растения");
       assert.equal(valid.values.name, null);
       assert.equal(valid.values.email, null);
-      assert.equal(valid.values.phone, "+7 919 292 63 24");
+      assert.equal(valid.values.phone, "+7 999 000 00 00");
     }
   });
 });

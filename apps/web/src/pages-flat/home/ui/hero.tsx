@@ -10,9 +10,7 @@ async function HeroContent() {
 export function Hero() {
   return (
     <Suspense
-      fallback={
-        <HeroView featuredProduct={null} totalCount={null} isPending />
-      }
+      fallback={<div aria-hidden="true" className="min-h-[36rem]" />}
     >
       <HeroContent />
     </Suspense>

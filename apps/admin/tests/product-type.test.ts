@@ -6,15 +6,15 @@ import {buildSnapshot} from '../src/features/products/product/model/snapshot';
 
 test('normalizes Latin type and subtype codes and Russian labels independently', () => {
   assert.deepEqual(resolveProductTypeFields({type: ' Monstera-2 ', subtypeCode: ' Leaf_2 ', subtype: ' Листовая ', catalogTypeLabel: ' Монстеры '}, null, true), {type: 'monstera-2', subtypeCode: 'leaf_2', subtype: 'Листовая', catalogTypeLabel: 'Монстеры'});
-  assert.deepEqual(resolveProductTypeFields({type: '', subtypeCode: '', subtype: '', catalogTypeLabel: ''}, null, true), {type: '', subtypeCode: '', subtype: ''});
+  assert.throws(() => resolveProductTypeFields({type: '', subtypeCode: '', subtype: '', catalogTypeLabel: ''}, null, true), /трёх латинских букв/);
 });
 
 test('validates languages and requires a type for a catalog label', () => {
-  const fields = {type: '', subtypeCode: '', subtype: '', catalogTypeLabel: ''};
+  const fields = {type: 'monstera', subtypeCode: 'leaf', subtype: '', catalogTypeLabel: ''};
   for (const type of ['монстера', '123', 'a b', 'foo/bar']) assert.throws(() => resolveProductTypeFields({...fields, type}, null, true), /Тип/);
   for (const subtypeCode of ['лист', '123', 'a b', 'foo/bar']) assert.throws(() => resolveProductTypeFields({...fields, subtypeCode}, null, true), /подтипа/);
   for (const subtype of ['monstera', 'Монстера test', '123']) assert.throws(() => resolveProductTypeFields({...fields, subtype}, null, true), /Подтип/);
-  assert.throws(() => resolveProductTypeFields({...fields, catalogTypeLabel: 'Монстеры'}, null, true));
+  assert.throws(() => resolveProductTypeFields({...fields, type: '', catalogTypeLabel: 'Монстеры'}, null, true));
   assert.throws(() => resolveProductTypeFields({...fields, type: 'monstera', catalogTypeLabel: 'Monstera'}, null, true));
 });
 
@@ -34,4 +34,14 @@ test('both subtype fields and the catalog label participate in unsaved changes',
   assert.notEqual(buildSnapshot(state), buildSnapshot({...state, subtype: 'Фикус'}));
   assert.notEqual(buildSnapshot(state), buildSnapshot({...state, subtypeCode: 'other'}));
   assert.notEqual(buildSnapshot(state), buildSnapshot({...state, catalogTypeLabel: 'Монстеры'}));
+});
+
+test('creating requires three Latin letters in each code, while editing remains compatible', () => {
+  const base = {type: 'monstera', subtypeCode: 'leaf', subtype: '', catalogTypeLabel: ''};
+  for (const code of ['', 'ab', 'a-1-b']) {
+    assert.throws(() => resolveProductTypeFields({...base, type: code}, null, true), /трёх латинских букв/);
+    assert.throws(() => resolveProductTypeFields({...base, subtypeCode: code}, null, true), /трёх латинских букв/);
+  }
+  assert.deepEqual(resolveProductTypeFields({...base, type: 'a1-bc', subtypeCode: 'l_2-eaf'}, null, true), {type: 'a1-bc', subtypeCode: 'l_2-eaf', subtype: ''});
+  assert.deepEqual(resolveProductTypeFields({...base, type: '', subtypeCode: ''}, {type: '', subtypeCode: ''}, false), {});
 });

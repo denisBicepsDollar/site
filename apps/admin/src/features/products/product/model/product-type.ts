@@ -22,6 +22,9 @@ export function resolveProductTypeFields(
     if (subtypeCodeChanged && subtypeCode && (subtypeCode.length > 255 || !latinSlug.test(subtypeCode) || !/[a-z]/.test(subtypeCode))) {
         throw new Error('Код подтипа должен быть указан латиницей: буквы, цифры, дефис или подчёркивание');
     }
+    if (isCreate && (type.replace(/[^a-z]/g, '').length < 3 || subtypeCode.replace(/[^a-z]/g, '').length < 3)) {
+        throw new Error('Для создания товара укажите в type и subtype не менее трёх латинских букв');
+    }
     const isRussian = (value: string) => value.length <= 255 && /[а-яё]/i.test(value) && russianText.test(value);
     if (subtypeChanged && subtype && !isRussian(subtype)) {
         throw new Error('Подтип должен быть указан на русском языке');

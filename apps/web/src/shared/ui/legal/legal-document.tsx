@@ -12,9 +12,10 @@ export interface LegalSection {
 
 interface LegalDocumentProps {
   title: string;
-  updatedAt: string;
+  updatedAt?: string;
   intro: ReactNode;
   sections: LegalSection[];
+  numberSectionHeadings?: boolean;
 }
 
 function Paragraph({ children }: { children: ReactNode }) {
@@ -50,6 +51,7 @@ export function LegalDocument({
   updatedAt,
   intro,
   sections,
+  numberSectionHeadings = false,
 }: LegalDocumentProps) {
   return (
     <main className="w-full py-6 md:py-10">
@@ -68,16 +70,18 @@ export function LegalDocument({
               <ShieldCheck aria-hidden="true" className="size-3.5" />
               Документы
             </span>
-            <h1 className="max-w-4xl text-4xl font-semibold tracking-tighter sm:text-5xl lg:text-6xl">
+            <h1 className="max-w-4xl hyphens-auto [overflow-wrap:anywhere] text-3xl font-semibold tracking-tighter sm:text-5xl lg:text-6xl">
               {title}
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Обновлено: {updatedAt}
-            </p>
+            {updatedAt && (
+              <p className="text-sm text-muted-foreground">
+                Обновлено: {updatedAt}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
           <Card variant="header">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -86,16 +90,16 @@ export function LegalDocument({
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-8">
-              <div className="flex flex-col gap-3">{intro}</div>
+              {intro && <div className="flex flex-col gap-3">{intro}</div>}
 
-              {sections.map((section) => (
+              {sections.map((section, index) => (
                 <section
                   key={section.id}
                   id={section.id}
-                  className="scroll-mt-28 flex flex-col gap-3"
+                  className="scroll-mt-28 flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]"
                 >
                   <h2 className="text-xl font-semibold tracking-tight text-forest sm:text-2xl">
-                    {section.title}
+                    {numberSectionHeadings ? `${index + 1}. ` : ""}{section.title}
                   </h2>
                   {section.content}
                 </section>

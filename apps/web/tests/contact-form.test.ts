@@ -4,7 +4,7 @@ import {JSDOM} from 'jsdom';
 import React, {act} from 'react';
 
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {url: 'http://localhost/contact', pretendToBeVisual: true});
-Object.assign(globalThis, {React, window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLFormElement: dom.window.HTMLFormElement, HTMLInputElement: dom.window.HTMLInputElement, HTMLTextAreaElement: dom.window.HTMLTextAreaElement, Element: dom.window.Element, Node: dom.window.Node, getComputedStyle: dom.window.getComputedStyle, requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window), IS_REACT_ACT_ENVIRONMENT: true});
+Object.assign(globalThis, {React, self: dom.window, window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLFormElement: dom.window.HTMLFormElement, HTMLInputElement: dom.window.HTMLInputElement, HTMLTextAreaElement: dom.window.HTMLTextAreaElement, Element: dom.window.Element, Node: dom.window.Node, getComputedStyle: dom.window.getComputedStyle, requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window), IS_REACT_ACT_ENVIRONMENT: true});
 let ContactPageContent: typeof import('../src/pages-flat/contact/ui/contact-page-content').ContactPageContent;
 let root: import('react-dom/client').Root;
 before(async () => {
@@ -36,6 +36,15 @@ test('form validates, sends via browser proxy, blocks editing while sending and 
     request = {url: String(url), body: JSON.parse(String(options?.body))};
     return new Promise<Response>(resolve => {resolveFetch = resolve;});
   };
+  const label = document.querySelector<HTMLLabelElement>('label[for="contact-consent"]')!;
+  assert.match(label.parentElement!.textContent!, /^Я даю\s+Согласие на обработку персональных данных\s+и ознакомлен с\s+Политикой конфиденциальности$/);
+  assert.ok(label.parentElement!.querySelector('a[href="/consent"]'));
+  assert.ok(label.parentElement!.querySelector('a[href="/privacy"]'));
+  assert.equal(document.querySelector<HTMLInputElement>('#contact-consent')?.checked, false);
+  await submit();
+  assert.equal(request, undefined);
+  assert.match(document.querySelector('[role="alert"]')!.textContent!, /Необходимо согласие/);
+  await act(() => label.click());
   await submit();
   assert.equal(request?.url, '/api/contacts');
   assert.equal(request?.body.message, 'Есть ли монстера?');
@@ -45,11 +54,13 @@ test('form validates, sends via browser proxy, blocks editing while sending and 
   assert.match(document.querySelector('[role="status"]')!.textContent!, /Сообщение отправлено.*42/);
   assert.equal(field('contact-message').value, '');
   assert.equal(field('contact-email').value, '');
+  assert.equal(document.querySelector<HTMLInputElement>('#contact-consent')?.checked, false);
 });
 
 test('form keeps entered data and shows server validation or network errors', async () => {
   await setValue('contact-email', 'buyer@example.com');
   await setValue('contact-message', 'Вопрос про растение');
+  await act(() => document.querySelector<HTMLLabelElement>('label[for="contact-consent"]')!.click());
   globalThis.fetch = async () => Response.json({code: 'VALIDATION_ERROR', message: 'Ошибка сервера', fields: {message: 'Некорректное сообщение'}}, {status: 400});
   await submit();
   await act(async () => {await new Promise(resolve => setTimeout(resolve, 0));});

@@ -21,7 +21,7 @@ export function ProductTypeFields({type, subtype, subtypeCode, catalogTypeLabel,
             <div className="flex min-w-0 flex-col gap-2">
                 <Label htmlFor="product-type">Type — латиницей</Label>
                 <EditableDropdown id="product-type" value={type} onChange={onTypeChange} options={typeOptions} label="тип" placeholder="Например, monstera" maxLength={255} showCode/>
-                <p className="text-xs text-zinc-500">Код типа для адреса и фильтров каталога.</p>
+                <p className="text-xs text-zinc-500">Код для каталога и артикула: при создании не менее трёх латинских букв.</p>
             </div>
             <div className="flex min-w-0 flex-col gap-2">
                 <Label htmlFor="product-type-label">Type — на русском</Label>
@@ -34,7 +34,7 @@ export function ProductTypeFields({type, subtype, subtypeCode, catalogTypeLabel,
             <div className="flex min-w-0 flex-col gap-2">
                 <Label htmlFor="product-subtype-code">Subtype — латиницей</Label>
                 <Input id="product-subtype-code" value={subtypeCode} onChange={event => onSubtypeCodeChange(event.target.value)} placeholder="Например, leaf" maxLength={255}/>
-                <p className="text-xs text-zinc-500">Латинский код подтипа хранится в карточке товара.</p>
+                <p className="text-xs text-zinc-500">Код для артикула: при создании не менее трёх латинских букв.</p>
             </div>
             <div className="flex min-w-0 flex-col gap-2">
                 <Label htmlFor="product-subtype">Subtype — на русском</Label>

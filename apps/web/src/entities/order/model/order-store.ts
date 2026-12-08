@@ -180,6 +180,7 @@ export function validateOrderStep(
     selectedShippingPath: string[];
     selectedPaymentType: string;
     agreeToTerms: boolean;
+    agreeToPersonalData: boolean;
     isSubmitting: boolean;
     cartItems: CartProductItem[];
     deliveryMeta?: DeliveryMetaState;
@@ -201,6 +202,7 @@ export function validateOrderStep(
       return (
         !params.isSubmitting &&
         params.agreeToTerms &&
+        params.agreeToPersonalData &&
         validateOrderStep(1, params) &&
         validateOrderStep(2, params)
       );
@@ -286,6 +288,7 @@ interface OrderStore {
   submitError: string | null;
   currentStep: number;
   agreeToTerms: boolean;
+  agreeToPersonalData: boolean;
   selectedPaymentType: string;
   selectedShippingPath: string[];
   shippingAddress: ShippingAddressState;
@@ -294,6 +297,7 @@ interface OrderStore {
   createdOrder: CreatedOrderRecord | null;
 
   setAgreeToTerms: (agree: boolean) => void;
+  setAgreeToPersonalData: (agree: boolean) => void;
   setSelectedPaymentType: (paymentType: string) => void;
   setSelectedShippingPath: (path: string[]) => void;
   setDeliveryMeta: (meta: Partial<DeliveryMetaState>) => void;
@@ -343,6 +347,7 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
   submitError: null,
   currentStep: 1,
   agreeToTerms: false,
+  agreeToPersonalData: false,
   selectedPaymentType: "email_confirmation",
   selectedShippingPath: [],
   shippingAddress: initialAddress,
@@ -351,6 +356,7 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
   createdOrder: null,
 
   setAgreeToTerms: (agree) => set({ agreeToTerms: agree, submitError: null }),
+  setAgreeToPersonalData: (agree) => set({ agreeToPersonalData: agree, submitError: null }),
 
   setSelectedPaymentType: (paymentType) => {
     if (paymentType !== "email_confirmation") return;
@@ -488,7 +494,9 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
     const latest = get();
     if (
       latest.shippingAddress.postalCode.trim() !== postalCode ||
-      latest.selectedShippingPath[1] !== "russian_post"
+      latest.selectedShippingPath[0] !== "delivery" ||
+      latest.selectedShippingPath[1] !== "russian_post" ||
+      latest.selectedShippingPath[2] !== deliveryType
     ) {
       return;
     }
@@ -569,6 +577,7 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
       selectedShippingPath,
       selectedPaymentType,
       agreeToTerms,
+      agreeToPersonalData,
       isSubmitting,
       deliveryMeta,
     } = get();
@@ -579,6 +588,7 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
       selectedShippingPath,
       selectedPaymentType,
       agreeToTerms,
+      agreeToPersonalData,
       isSubmitting,
       cartItems,
       deliveryMeta,
@@ -696,6 +706,7 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
       createdOrder: result.data as CreatedOrderRecord,
       currentStep: 4,
       agreeToTerms: false,
+      agreeToPersonalData: false,
     });
     return true;
   },
@@ -704,6 +715,7 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
     set({
       currentStep: 1,
       agreeToTerms: false,
+      agreeToPersonalData: false,
       isSubmitting: false,
       submitError: null,
       createdOrder: null,

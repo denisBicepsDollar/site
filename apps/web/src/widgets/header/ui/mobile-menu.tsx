@@ -25,7 +25,7 @@ export function MobileMenu({open, onClose}) {
                         </button>
                     </div>
 
-                    <nav className="flex flex-1 flex-col justify-center gap-1 px-8">
+                    <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-6 py-4 sm:justify-center sm:px-8">
                         {nav.map((item, i) => (
                             <motion.div
                                 key={item.to}
@@ -36,7 +36,7 @@ export function MobileMenu({open, onClose}) {
                                 <Link
                                     href={item.to}
                                     onClick={onClose}
-                                    className="block border-b border-cream/10 py-5 font-display text-4xl font-medium transition-colors hover:text-sage"
+                                    className="block border-b border-cream/10 py-3 font-display text-3xl sm:py-5 sm:text-4xl font-medium transition-colors hover:text-sage"
                                 >
                                     {item.label}
                                 </Link>

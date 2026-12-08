@@ -51,8 +51,9 @@ export function Sidebar() {
 
             {/* 3. Мобильная выдвижная шторка */}
             <div
+                inert={!isMobileOpen}
                 className={`
-                    md:hidden fixed inset-y-0 left-0 z-50 w-72 
+                    md:hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[min(18rem,100vw)]
                     bg-[#1C1C1E] p-6 pr-8 flex flex-col gap-4
                     shadow-[4px_0_24px_rgba(0,0,0,0.5)]
                     transition-transform duration-300 ease-in-out transform
@@ -81,7 +82,7 @@ export function Sidebar() {
 
                 <hr className="border-t border-white/5 mx-2 my-2"/>
 
-                <nav className="flex flex-1 flex-col gap-2">
+                <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
                     {dashboardNavigation.map(({to, label, icon}) => (
                         <AsideNavButton
                             key={to}

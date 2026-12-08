@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { buildCatalogMetadata, ProductsScreen } from "@/pages-flat/products";
 import {
   isUnknownEmptyCatalogRoute,
@@ -33,10 +32,6 @@ async function CategoryCatalogLoader({ params, searchParams }: PageProps) {
   return <ProductsScreen initialData={data} initialFilters={initialFilters} />;
 }
 
-export default function ProductsCategoryPage(props: PageProps) {
-  return (
-    <Suspense fallback={<div>Загрузка каталога...</div>}>
-      <CategoryCatalogLoader {...props} />
-    </Suspense>
-  );
+export default async function ProductsCategoryPage(props: PageProps) {
+  return await CategoryCatalogLoader(props);
 }

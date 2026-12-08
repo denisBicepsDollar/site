@@ -80,7 +80,7 @@ test('collects and deduplicates product and all variant images in the selected o
 test('supports horizontal swipes and closes on the empty stage', async () => {
   await act(() => root.render(React.createElement(Harness, {key: 'swipe'})));
   await click('[aria-label="Увеличить фото товара Монстера"]');
-  const stage = viewerImage()!.parentElement!;
+  const stage = viewerImage()!.parentElement!.parentElement!;
   const touch = async (type: string, x: number, y: number) => act(() => {
     const event = new dom.window.Event(type, {bubbles: true});
     Object.defineProperty(event, 'changedTouches', {value: [{clientX: x, clientY: y}]});
@@ -92,4 +92,22 @@ test('supports horizontal swipes and closes on the empty stage', async () => {
   assert.equal(viewerImage()?.getAttribute('src'), photos[1]);
   await act(() => stage.dispatchEvent(new dom.window.MouseEvent('click', {bubbles: true})));
   assert.equal(document.querySelector('[role="dialog"]'), null);
+});
+
+test('viewer constrains the image inside a definite-size stage', async () => {
+  await act(() => root.render(React.createElement(Harness, {key: 'bounds'})));
+  await click('[aria-label="Увеличить фото товара Монстера"]');
+  const image = viewerImage()!;
+  const frame = image.parentElement!;
+  assert.match(frame.className, /absolute/);
+  assert.match(frame.className, /inset-y-0/);
+  assert.match(frame.className, /overflow-hidden/);
+  assert.match(image.className, /max-h-full/);
+  assert.match(image.className, /max-w-full/);
+  assert.match(image.className, /object-contain/);
+  const preview = document.querySelector('[aria-label^="Увеличить фото"] img')!;
+  assert.match(preview.className, /h-full/);
+  assert.match(preview.className, /w-full/);
+  assert.match(preview.className, /object-cover/);
+  await click('[aria-label="Закрыть просмотр"]');
 });

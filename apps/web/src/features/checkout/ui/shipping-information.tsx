@@ -35,6 +35,7 @@ export function ShippingInformation() {
     (state) => state.selectedPaymentType,
   );
   const agreeToTerms = useOrderStore((state) => state.agreeToTerms);
+  const agreeToPersonalData = useOrderStore((state) => state.agreeToPersonalData);
   const isSubmitting = useOrderStore((state) => state.isSubmitting);
   const deliveryMeta = useOrderStore((state) => state.deliveryMeta);
   const cartItems = useCartStore((state) => state.cartItems);
@@ -53,6 +54,7 @@ export function ShippingInformation() {
     selectedShippingPath,
     selectedPaymentType,
     agreeToTerms,
+    agreeToPersonalData,
     isSubmitting,
     cartItems,
     deliveryMeta,

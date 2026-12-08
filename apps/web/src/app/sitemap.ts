@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { getCachedCatalogProducts } from "@/shared/api/server";
 import { getSiteUrl } from "@/shared/config";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const entries: MetadataRoute.Sitemap = [
@@ -16,18 +18,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${siteUrl}/privacy`,
-      changeFrequency: "yearly",
-      priority: 0.3,
+      url: `${siteUrl}/about`,
+      changeFrequency: "monthly",
+      priority: 0.5,
     },
     {
-      url: `${siteUrl}/terms`,
-      changeFrequency: "yearly",
-      priority: 0.3,
+      url: `${siteUrl}/contact`,
+      changeFrequency: "monthly",
+      priority: 0.5,
     },
   ];
 
   const firstPage = await getCachedCatalogProducts({ page: "1" });
+  if (firstPage.isError) throw new Error("Catalog unavailable while generating sitemap");
   const counts = firstPage?.meta?.counts;
 
   const categories = Object.keys(counts?.categories ?? {});
@@ -85,10 +88,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const nextPage = await getCachedCatalogProducts({
       page: String(currentPage),
     });
-    if (nextPage?.isError) break;
+    if (nextPage?.isError) throw new Error("Catalog unavailable while generating sitemap");
     addProductsFromPage(nextPage?.data);
     hasMore = Boolean(nextPage?.meta?.hasMore);
   }
 
+  if (hasMore) throw new Error("Catalog exceeds the sitemap page limit");
   return entries;
 }

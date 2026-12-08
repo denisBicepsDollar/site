@@ -128,6 +128,7 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     const nextUuid = () => `cccc0000-0000-4000-8000-${String(seq++).padStart(12, "0")}`;
 
     const tx = {
+      async execute() { return {rows: []}; },
       select() {
         return {
           from(table: unknown) {
@@ -413,7 +414,7 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
       const response = await fetch(`${baseUrl}/api/v1/admin/products`, {
         method: "POST",
         headers: {"Content-Type": "application/json", Cookie: authCookie},
-        body: JSON.stringify({name: "Тест", category: "indoor", subcategory, price: 100, variants: []}),
+        body: JSON.stringify({name: "Тест", category: "indoor", subcategory, type: "monstera", subtypeCode: "leaf", price: 100, variants: []}),
       });
       assert.equal(response.status, 201);
       const result = await response.json() as {data: StoredProduct};
@@ -431,7 +432,7 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     const create = await fetch(`${baseUrl}/api/v1/admin/products`, {
       method: "POST",
       headers: {"Content-Type": "application/json", Cookie: authCookie},
-      body: JSON.stringify({name: "Монстера", category: "indoor", subcategory: "fooliage", type: " MONSTERA ", subtype: " Листовая ", catalogTypeLabel: " Монстеры ", price: 100, variants: []}),
+      body: JSON.stringify({name: "Монстера", category: "indoor", subcategory: "fooliage", type: " MONSTERA ", subtypeCode: "leaf", subtype: " Листовая ", catalogTypeLabel: " Монстеры ", price: 100, variants: []}),
     });
     assert.equal(create.status, 201);
     const created = await create.json() as {data: StoredProduct};
@@ -523,6 +524,8 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
       headers: { "Content-Type": "application/json", Cookie: authCookie },
       body: JSON.stringify({
         name: "Фикус Бенджамина",
+        type: "ficus",
+        subtypeCode: "benjamina",
         category: "Комнатные",
         status: "active",
         price: 2400,
@@ -532,7 +535,8 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     });
     assert.equal(createRes.status, 201);
     const createdBody = await createRes.json() as { data: StoredProduct };
-    assert.equal(createdBody.data.slug, "fikus-bendzhamina");
+    assert.equal(createdBody.data.sku, "FIC-BEN-001");
+    assert.equal(createdBody.data.slug, "fikus-bendzhamina-fic-ben-001");
 
     (db.query.productsInProducts as any).findFirst = async () => store[0] ?? null;
     const patchRes = await fetch(`${baseUrl}/api/v1/admin/products/${UUID_1}`, {
@@ -601,6 +605,8 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
       headers: { "Content-Type": "application/json", Cookie: authCookie },
       body: JSON.stringify({
         name: "Спатифиллум",
+        type: "spathiphyllum",
+        subtypeCode: "flowering",
         category: "Комнатные",
         subcategory: "Цветущие",
         status: "active",

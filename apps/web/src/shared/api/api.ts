@@ -66,14 +66,15 @@ export async function getProductBySlug(
       },
     );
 
-    if (!res.ok) return { data: null };
+    if (res.status === 404) return { data: null, isError: false };
+    if (!res.ok) return { data: null, isError: true };
 
-    const allProducts = { data: await res.json() };
+    const allProducts = { data: await res.json(), isError: false };
     return allProducts;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("Ошибка загрузки товара:", message);
-    return { data: null };
+    return { data: null, isError: true };
   }
 }
 

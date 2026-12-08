@@ -13,11 +13,11 @@ const badgeStyle = {
   Выгода: "bg-forest text-cream",
 };
 
-export function ProductCard({ product }) {
+export function ProductCard({ product, compactOnMobile = false }) {
   const [liked, setLiked] = useState(false);
 
   return (
-    <Card className="overflow-hidden group border-ink/5 bg-cream/30 transition-shadow duration-300 ">
+    <Card className="group min-w-0 overflow-hidden border-ink/5 bg-cream/30 transition-shadow duration-300">
       <CardHeader className="relative block p-0">
         {/* Тег / Бейдж */}
         {/*{product.tags?.[0] && (
@@ -53,7 +53,7 @@ export function ProductCard({ product }) {
             <Link
               href={`/product/${encodeURIComponent(String(product.slug || product.id))}`}
               aria-label={product.name}
-              className="block aspect-[4/5] w-full overflow-hidden"
+              className={`block w-full overflow-hidden ${compactOnMobile ? "aspect-square sm:aspect-[4/5]" : "aspect-[4/5]"}`}
             >
               <img
                 src={product.previewImage || "/default-image.png"}
@@ -72,13 +72,13 @@ export function ProductCard({ product }) {
         />
       </CardHeader>
 
-      <CardContent className="flex flex-col flex-grow justify-between p-4">
+      <CardContent className={`flex min-w-0 flex-col flex-grow justify-between ${compactOnMobile ? "p-2.5 sm:p-4" : "p-4"}`}>
         {/* Приглушенное название товара */}
         <Link
           href={`/product/${encodeURIComponent(String(product.slug || product.id))}`}
-          className="group/title block mb-3"
+          className={`group/title block ${compactOnMobile ? "mb-2 sm:mb-3" : "mb-3"}`}
         >
-          <h3 className="line-clamp-2 text-sm font-medium leading-snug text-ink/60 transition-colors group-hover/title:text-ink">
+          <h3 className={`line-clamp-2 font-medium leading-snug text-ink/60 transition-colors group-hover/title:text-ink ${compactOnMobile ? "text-[13px] sm:text-sm" : "text-sm"}`}>
             {product.name}
           </h3>
         </Link>
@@ -90,8 +90,8 @@ export function ProductCard({ product }) {
             {Number(product.stock ?? 0) > 0 ? (
               <>
                 <span className="size-1.5 rounded-full bg-clay animate-pulse" />
-                <span className="text-[11px] font-bold text-clay uppercase">
-                  Осталось {product.stock} ед.
+                <span className="min-w-0 truncate whitespace-nowrap text-[10px] font-bold uppercase text-clay sm:text-[11px]" aria-label={`Осталось ${product.stock} единиц`}>
+                  Осталось {product.stock}<span className="hidden sm:inline"> ед.</span>
                 </span>
               </>
             ) : (
@@ -106,7 +106,7 @@ export function ProductCard({ product }) {
 
           {/* Цены */}
           <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-xl font-bold  text-forest">
+            <span className={`font-bold text-forest ${compactOnMobile ? "text-base sm:text-xl" : "text-xl"}`}>
               {formatPrice(product.price)}
             </span>
             {Number(product.oldPrice) > Number(product.price || 0) && (

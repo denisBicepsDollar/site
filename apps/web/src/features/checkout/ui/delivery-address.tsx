@@ -17,30 +17,10 @@ export function DeliveryAddress() {
   const handleAddressChange = useOrderStore(
     (state) => state.handleAddressChange,
   );
-  const calculateDelivery = useOrderStore((state) => state.calculateDelivery);
-  const selectedShippingPath = useOrderStore(
-    (state) => state.selectedShippingPath,
-  );
   const lastSyncedAddressRef = useRef(shippingAddress.fullAddress);
-  const lastCalculatedIndexRef = useRef<string | null>(null);
-
-  // Как только известен индекс получателя — считаем тарифы Почты России.
-  useEffect(() => {
-    const postalCode = shippingAddress.postalCode.trim();
-    if (!/^\d{6}$/.test(postalCode)) return;
-    if (selectedShippingPath[1] !== "russian_post") return;
-    if (lastCalculatedIndexRef.current === postalCode) return;
-
-    lastCalculatedIndexRef.current = postalCode;
-    void calculateDelivery();
-  }, [
-    shippingAddress.postalCode,
-    selectedShippingPath,
-    calculateDelivery,
-  ]);
   const [touched, setTouched] = useState(false);
 
-  // Sync input only when address changed externally (e.g. RussianPost stub or order reset)
+  // Sync input only when address changed externally (e.g. order reset).
   useEffect(() => {
     if (shippingAddress.fullAddress === lastSyncedAddressRef.current) {
       return;

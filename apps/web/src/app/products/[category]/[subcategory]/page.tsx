@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { buildCatalogMetadata, ProductsScreen } from "@/pages-flat/products";
 import {
   isUnknownEmptyCatalogRoute,
@@ -26,17 +25,15 @@ async function SubcategoryCatalogLoader({ params, searchParams }: PageProps) {
   const initialFilters = normalizeCatalogFilters(resolvedSearch, resolvedRoute);
   const data = await fetchCatalogPageData(initialFilters);
 
-  if (isUnknownEmptyCatalogRoute(data, initialFilters)) {
+  // A query-string type is a filter, not part of this route's identity.
+  const { type: _typeFilter, ...routeFilters } = initialFilters;
+  if (isUnknownEmptyCatalogRoute(data, routeFilters)) {
     notFound();
   }
 
   return <ProductsScreen initialData={data} initialFilters={initialFilters} />;
 }
 
-export default function ProductsSubcategoryPage(props: PageProps) {
-  return (
-    <Suspense fallback={<div>Загрузка каталога...</div>}>
-      <SubcategoryCatalogLoader {...props} />
-    </Suspense>
-  );
+export default async function ProductsSubcategoryPage(props: PageProps) {
+  return await SubcategoryCatalogLoader(props);
 }
