@@ -44,8 +44,7 @@ export function Header() {
           <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between px-5 md:px-10">
             <Link href="/" className="group flex items-center gap-2.5">
               <span
-                className="grid size-10 place-items-center rounded-full bg-forest text-cream
-                                           transition-transform duration-500"
+                className="grid size-10 place-items-center rounded-full bg-forest text-cream transition-transform duration-500"
               >
                 <Leaf className="size-5" strokeWidth={1.8} />
               </span>
@@ -98,11 +97,7 @@ export function Header() {
                 />
 
                 <div
-                  className="absolute right-0 top-full z-50 pt-3
-                 opacity-0 translate-y-2 pointer-events-none
-                 transition-all duration-300 ease-out
-                 group-hover:opacity-100 group-hover:translate-y-0
-                 group-hover:pointer-events-auto"
+                  className="absolute right-0 top-full z-50 pt-3 opacity-0 translate-y-2 pointer-events-none transition-all duration-300 ease-out group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto"
                 >
                   <div className="rounded-lg bg-white p-4 text-black shadow-lg">
                     <CardDropdown />

@@ -35,6 +35,7 @@ export function createFormState(item) {
         subcategory: item?.subcategory ?? "",
         type: item?.type ?? "",
         subtype: item?.subtype ?? "",
+        subtypeCode: item?.subtypeCode ?? "",
         catalogTypeLabel: "",
         basePrice: item?.price ?? "",
         note: item?.note ?? item?.careInstructions ?? "",

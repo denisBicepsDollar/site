@@ -82,8 +82,9 @@ export const productVariantsImagesInProducts = products.table("product_variants_
 export const productsInProducts = products.table("products", {
 	name: text().notNull(),
 	description: text(),
-	subcategory: text().notNull(),
+	subcategory: text(),
 	subtype: text(),
+	subtypeCode: text("subtype_code"),
 	tags: text().array().default([]),
 	createdAt: timestamp("created_at", { withTimezone: true }).default(sql`now()`),
 	previewImage: text("preview_image"),

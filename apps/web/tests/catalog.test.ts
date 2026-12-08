@@ -33,3 +33,11 @@ test('money conversion respects currency decimal precision', () => {
   assert.equal(minorUnitsToMajor({amount: 12345, currency: 'JPY'}), 12345);
   assert.equal(minorUnitsToMajor({amount: 12345, currency: 'KWD'}), 12.345);
 });
+
+test('indoor foliage and flowering have Russian labels without a database dictionary', async () => {
+  const {getSubcategoryLabel} = await import('../src/entities/product/lib/catalog-labels');
+  assert.equal(getSubcategoryLabel('foliage'), 'Декоративно-лиственные');
+  assert.equal(getSubcategoryLabel('flowering'), 'Цветущие');
+  assert.equal(getSubcategoryLabel('fooliage'), 'Декоративно-лиственные');
+  assert.equal(getSubcategoryLabel('foliage', {subcategories: {foliage: 'Лиственные'}} as any), 'Лиственные');
+});

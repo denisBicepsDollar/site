@@ -64,8 +64,9 @@ CREATE TABLE IF NOT EXISTS "orders"."order_items" (
 CREATE TABLE IF NOT EXISTS "products"."products" (
     "name" text NOT NULL,
     "description" text,
-    "subcategory" text NOT NULL,
+    "subcategory" text,
     "subtype" text,
+    "subtype_code" text,
     "tags" text[] DEFAULT '{}'::text[],
     "created_at" timestamp with time zone DEFAULT now(),
     "preview_image" text,
@@ -83,6 +84,9 @@ CREATE TABLE IF NOT EXISTS "products"."products" (
     "priority" integer DEFAULT 0 NOT NULL,
     CONSTRAINT "products_slug_key" UNIQUE ("slug")
 );
+
+-- Existing databases may still have the old NOT NULL constraint.
+ALTER TABLE "products"."products" ALTER COLUMN "subcategory" DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS "products"."product_variants" (
     "price" numeric(10, 2) DEFAULT '0' NOT NULL,
@@ -114,6 +118,12 @@ CREATE TABLE IF NOT EXISTS "products"."catalog_labels" (
     "created_at" timestamp with time zone DEFAULT now(),
     CONSTRAINT "catalog_labels_kind_slug_key" UNIQUE ("kind", "slug")
 );
+
+INSERT INTO "products"."catalog_labels" ("kind", "slug", "label_ru") VALUES
+    ('subcategory', 'foliage', 'Декоративно-лиственные'),
+    ('subcategory', 'fooliage', 'Декоративно-лиственные'),
+    ('subcategory', 'flowering', 'Цветущие')
+ON CONFLICT ("kind", "slug") DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS "users"."users" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),

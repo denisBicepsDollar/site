@@ -5,10 +5,10 @@ import {SectionCard} from "@/shared/ui/sections/section-card.tsx"
 import {SectionTitle} from "@/shared/ui/sections/section-title.tsx"
 import {SectionField} from "@/shared/ui/sections/section-field.tsx"
 
-import {CATEGORIES, isIndoorCategory, MAX_NAME_LENGTH} from "../constants.ts"
+import {CATEGORIES, MAX_NAME_LENGTH} from "../constants.ts"
 import {CategorySelect} from "../ui/category-select.tsx"
 import {ProductTypeFields} from "./product-type-fields.tsx"
-import {IndoorSubcategorySelect} from "../ui/subcategory-select.tsx"
+import {SubcategorySelect} from "../ui/subcategory-select.tsx"
 import {CharCounter} from "../ui/char-counter.tsx"
 import {MetaBadge, MetaField} from "../ui/meta.tsx"
 import {PriceInput} from "../ui/price-input.tsx"
@@ -37,14 +37,17 @@ export function GeneralInfoSection({
                                        categoryOptions = CATEGORIES,
                                        onCategoryChange,
                                        subcategory = "",
-                                       subcategoryOptions = [],
+                                       subcategoryOptions = {},
                                        onSubcategoryChange,
                                        type,
+                                       typeOptions = {},
                                        subtype,
+                                       subtypeCode,
                                        catalogTypeLabel,
                                        currentTypeLabel,
                                        onTypeChange,
                                        onSubtypeChange,
+                                       onSubtypeCodeChange,
                                        onCatalogTypeLabelChange,
                                        basePrice,
                                        onBasePriceChange,
@@ -99,28 +102,9 @@ export function GeneralInfoSection({
                         onChange={onCategoryChange}
                     />
 
-                    {onSubcategoryChange && (isIndoorCategory(category) ? (
-                        <IndoorSubcategorySelect key={category} value={subcategory} onChange={onSubcategoryChange}/>
-                    ) : (
-                        <div className="flex items-center gap-2">
-                            <Label htmlFor="product-subcategory" className="text-sm font-medium text-zinc-500">
-                                Подкатегория
-                            </Label>
-                            <Input
-                                id="product-subcategory"
-                                list="admin-subcategory-options"
-                                value={subcategory}
-                                placeholder="Подкатегория"
-                                onChange={(event) => onSubcategoryChange(event.target.value)}
-                                className="h-9 w-40 rounded-lg"
-                            />
-                            {subcategoryOptions.length > 0 && (
-                                <datalist id="admin-subcategory-options">
-                                    {subcategoryOptions.map((option) => <option key={option} value={option}/>)}
-                                </datalist>
-                            )}
-                        </div>
-                    ))}
+                    {onSubcategoryChange && (
+                        <SubcategorySelect category={category} value={subcategory} onChange={onSubcategoryChange} options={subcategoryOptions}/>
+                    )}
 
                     <PriceInput
                         label="Базовая цена"
@@ -131,8 +115,8 @@ export function GeneralInfoSection({
                     />
                 </div>
                 <ProductTypeFields
-                    type={type} subtype={subtype} catalogTypeLabel={catalogTypeLabel} currentTypeLabel={currentTypeLabel}
-                    onTypeChange={onTypeChange} onSubtypeChange={onSubtypeChange} onCatalogTypeLabelChange={onCatalogTypeLabelChange}
+                    type={type} typeOptions={typeOptions} subtype={subtype} subtypeCode={subtypeCode} catalogTypeLabel={catalogTypeLabel} currentTypeLabel={currentTypeLabel}
+                    onTypeChange={onTypeChange} onSubtypeChange={onSubtypeChange} onSubtypeCodeChange={onSubtypeCodeChange} onCatalogTypeLabelChange={onCatalogTypeLabelChange}
                 />
             </CardContent>
         </SectionCard>

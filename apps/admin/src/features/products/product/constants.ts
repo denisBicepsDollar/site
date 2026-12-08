@@ -11,7 +11,8 @@ export const CATEGORIES = ['indoor', 'outdoor'];
 
 export const CATEGORY_LABELS: Record<string, string> = {indoor: 'Комнатные', outdoor: 'Садовые'};
 export const getCategoryLabel = (category: string) => CATEGORY_LABELS[category] ?? category;
-export const INDOOR_SUBCATEGORIES = ['fooliage', 'flowering'];
+export const INDOOR_SUBCATEGORY_LABELS: Record<string, string> = {foliage: 'Декоративно-лиственные', flowering: 'Цветущие'};
+export const INDOOR_SUBCATEGORIES = Object.keys(INDOOR_SUBCATEGORY_LABELS);
 export const isIndoorCategory = (category: string) => category === 'indoor' || category === 'Комнатные';
 
 /* Какие размеры предлагать для быстрого добавления в зависимости от категории */

@@ -70,9 +70,10 @@ interface NormalizedProductPayload {
   name: string;
   description: string | null;
   category: string;
-  subcategory: string | undefined;
+  subcategory: string | null | undefined;
   type?: string | null | undefined;
   subtype?: string | null | undefined;
+  subtypeCode?: string | null | undefined;
   catalogTypeLabel?: string | undefined;
   shortDescription?: string | null | undefined;
   status: ProductStatus;
@@ -102,6 +103,7 @@ function parseProductPayload(body: unknown):
     subcategory?: unknown;
     type?: unknown;
     subtype?: unknown;
+    subtypeCode?: unknown;
     catalogTypeLabel?: unknown;
     shortDescription?: unknown;
     status?: unknown;
@@ -194,18 +196,28 @@ function parseProductPayload(body: unknown):
       ? raw.sku.trim()
       : undefined;
 
-  const subcategory =
-    typeof raw.subcategory === "string" && raw.subcategory.trim()
-      ? raw.subcategory.trim()
-      : undefined;
+  if (raw.subcategory !== undefined && raw.subcategory !== null && typeof raw.subcategory !== "string") {
+    return { ok: false, message: "Подкатегория должна быть строкой" };
+  }
+  const subcategory = raw.subcategory === undefined
+    ? undefined
+    : typeof raw.subcategory === "string" ? raw.subcategory.trim() || null : null;
 
   const hasType = raw.type !== undefined;
   const hasSubtype = raw.subtype !== undefined;
+  const hasSubtypeCode = raw.subtypeCode !== undefined;
   if (hasType && raw.type !== null && typeof raw.type !== "string") {
     return { ok: false, message: "Тип должен быть строкой" };
   }
   if (hasSubtype && raw.subtype !== null && typeof raw.subtype !== "string") {
     return { ok: false, message: "Подтип должен быть строкой" };
+  }
+  if (hasSubtypeCode && raw.subtypeCode !== null && typeof raw.subtypeCode !== "string") {
+    return { ok: false, message: "Латинский код подтипа должен быть строкой" };
+  }
+  const subtypeCodeValue = typeof raw.subtypeCode === "string" ? raw.subtypeCode.trim().toLowerCase() || null : null;
+  if (subtypeCodeValue && (subtypeCodeValue.length > 255 || !/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(subtypeCodeValue) || !/[a-z]/.test(subtypeCodeValue))) {
+    return { ok: false, message: "Код подтипа должен быть указан латиницей" };
   }
   const typeValue = typeof raw.type === "string" ? raw.type.trim().toLowerCase() || null : null;
   const subtypeValue = typeof raw.subtype === "string" ? raw.subtype.trim() || null : null;
@@ -238,6 +250,7 @@ function parseProductPayload(body: unknown):
       subcategory,
       ...(hasType ? { type: typeValue } : {}),
       ...(hasSubtype ? { subtype: subtypeValue } : {}),
+      ...(hasSubtypeCode ? { subtypeCode: subtypeCodeValue } : {}),
       ...(catalogTypeLabel ? { catalogTypeLabel } : {}),
       ...(hasShortDescription ? { shortDescription: shortDescriptionValue } : {}),
       status,
@@ -353,6 +366,16 @@ export async function list(req: Request, res: Response) {
   });
 }
 
+/** Existing Latin type codes, including drafts, for the admin dropdown. */
+export async function listTypeOptions(_req: Request, res: Response) {
+  const rows = await db.select({type: productsInProducts.type}).from(productsInProducts).groupBy(productsInProducts.type);
+  const types = Array.from(new Set(rows
+    .map((row) => row.type?.trim().toLowerCase() ?? "")
+    .filter((value) => /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(value) && /[a-z]/.test(value))))
+    .sort();
+  return res.json({data: types});
+}
+
 export async function getOne(req: Request, res: Response) {
   const id = String(req.params.id ?? "").trim();
   if (!UUID_RE.test(id)) {
@@ -393,9 +416,10 @@ export async function create(req: Request, res: Response) {
         slug,
         description: data.description,
         category: data.category,
-        subcategory: data.subcategory ?? data.category,
+        subcategory: data.subcategory ?? null,
         ...(data.type !== undefined ? { type: data.type } : {}),
         ...(data.subtype !== undefined ? { subtype: data.subtype } : {}),
+        ...(data.subtypeCode !== undefined ? { subtypeCode: data.subtypeCode } : {}),
         ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
         status: data.status,
         price: String(data.price),
@@ -476,9 +500,10 @@ export async function update(req: Request, res: Response) {
           slug: nextSlug,
           description: data.description,
           category: data.category,
-          subcategory: data.subcategory ?? existing.subcategory ?? data.category,
+          ...(data.subcategory !== undefined ? { subcategory: data.subcategory } : {}),
           ...(data.type !== undefined ? { type: data.type } : {}),
           ...(data.subtype !== undefined ? { subtype: data.subtype } : {}),
+          ...(data.subtypeCode !== undefined ? { subtypeCode: data.subtypeCode } : {}),
           ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
           status: data.status,
           price: String(data.price),
