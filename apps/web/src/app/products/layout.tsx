@@ -6,9 +6,9 @@ import {
   getCachedCatalogProducts,
 } from "@/shared/api/server";
 
-// Catalog data is fetched per request; block before streaming so missing routes
-// return a real 404 instead of a soft 404 to search engines.
-export const dynamic = "force-dynamic";
+// ISR: layout каталога (лейблы/счётчики сайдбара) кэшируется и ревалидируется
+// по времени и по тегу "catalog" (on-demand после заказа).
+export const revalidate = 60;
 
 async function ProductsLayoutLoader({ children }: { children: ReactNode }) {
   const [initialLabels, firstPage] = await Promise.all([

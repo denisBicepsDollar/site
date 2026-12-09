@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { getCachedCatalogProducts } from "@/shared/api/server";
 import { getSiteUrl } from "@/shared/config";
 
-export const dynamic = "force-dynamic";
+// ISR: sitemap обновляется раз в час и при on-demand инвалидации каталога.
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
