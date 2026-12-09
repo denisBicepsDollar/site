@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm"
 import db from "@/db/index.js";
 import {
   productsInProducts,
+  catalogLabelsInProducts,
   productVariantsImagesInProducts,
   productVariantsInProducts,
 } from "@drizzle/schema";
@@ -13,7 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const RU_TRANSLIT: Record<string, string> = {
   а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh",
-  з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o",
+  з: "z", и: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o",
   п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts",
   ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
 };
@@ -52,6 +53,41 @@ async function generateUniqueSlug(
   return `${base}-${randomUUID().slice(0, 8)}`;
 }
 
+// The three-digit number is unique within the pair of three-letter prefixes.
+// The table lock serializes allocation with other writers without changing legacy rows.
+function skuPrefix(type: string, subtypeCode: string): string {
+  const letters = (value: string) => value.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase();
+  return `${letters(type)}-${letters(subtypeCode)}`;
+}
+
+class ProductIdentifierError extends Error {}
+
+async function generateProductIdentifiers(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  name: string,
+  type: string,
+  subtypeCode: string,
+): Promise<{sku: string; slug: string}> {
+  const prefix = skuPrefix(type, subtypeCode);
+  const base = slugifyName(name).replace(/-+$/, "");
+  await tx.execute(sql`LOCK TABLE "products"."products" IN SHARE ROW EXCLUSIVE MODE`);
+  const result = await tx.execute<{sku: string | null; slug: string | null}>(sql`
+    SELECT sku, slug FROM products.products
+    WHERE lower(sku) LIKE ${prefix.toLowerCase() + '-%'}
+       OR lower(slug) LIKE ${base + '-' + prefix.toLowerCase() + '-%'}
+  `);
+  const usedSkus = new Set(result.rows.map(row => row.sku?.toLowerCase()).filter(Boolean));
+  const usedSlugs = new Set(result.rows.map(row => row.slug?.toLowerCase()).filter(Boolean));
+  for (let number = 1; number <= 999; number++) {
+    const sku = `${prefix}-${String(number).padStart(3, "0")}`;
+    const slug = `${base}-${sku.toLowerCase()}`;
+    if (!usedSkus.has(sku.toLowerCase()) && !usedSlugs.has(slug.toLowerCase())) {
+      return {sku, slug};
+    }
+  }
+  throw new ProductIdentifierError(`Все номера артикулов для ${prefix} заняты (001–999)`);
+}
+
 const statuses = ["active", "draft", "archived"] as const;
 
 type ProductStatus = (typeof statuses)[number];
@@ -69,8 +105,11 @@ interface NormalizedProductPayload {
   name: string;
   description: string | null;
   category: string;
-  subcategory: string | undefined;
+  subcategory: string | null | undefined;
   type?: string | null | undefined;
+  subtype?: string | null | undefined;
+  subtypeCode?: string | null | undefined;
+  catalogTypeLabel?: string | undefined;
   shortDescription?: string | null | undefined;
   status: ProductStatus;
   price: number;
@@ -98,6 +137,9 @@ function parseProductPayload(body: unknown):
     category?: unknown;
     subcategory?: unknown;
     type?: unknown;
+    subtype?: unknown;
+    subtypeCode?: unknown;
+    catalogTypeLabel?: unknown;
     shortDescription?: unknown;
     status?: unknown;
     price?: unknown;
@@ -189,13 +231,46 @@ function parseProductPayload(body: unknown):
       ? raw.sku.trim()
       : undefined;
 
-  const subcategory =
-    typeof raw.subcategory === "string" && raw.subcategory.trim()
-      ? raw.subcategory.trim()
-      : undefined;
+  if (raw.subcategory !== undefined && raw.subcategory !== null && typeof raw.subcategory !== "string") {
+    return { ok: false, message: "Подкатегория должна быть строкой" };
+  }
+  const subcategory = raw.subcategory === undefined
+    ? undefined
+    : typeof raw.subcategory === "string" ? raw.subcategory.trim() || null : null;
 
-  const hasType = typeof raw.type === "string";
-  const typeValue = hasType ? (raw.type as string).trim() || null : undefined;
+  const hasType = raw.type !== undefined;
+  const hasSubtype = raw.subtype !== undefined;
+  const hasSubtypeCode = raw.subtypeCode !== undefined;
+  if (hasType && raw.type !== null && typeof raw.type !== "string") {
+    return { ok: false, message: "Тип должен быть строкой" };
+  }
+  if (hasSubtype && raw.subtype !== null && typeof raw.subtype !== "string") {
+    return { ok: false, message: "Подтип должен быть строкой" };
+  }
+  if (hasSubtypeCode && raw.subtypeCode !== null && typeof raw.subtypeCode !== "string") {
+    return { ok: false, message: "Латинский код подтипа должен быть строкой" };
+  }
+  const subtypeCodeValue = typeof raw.subtypeCode === "string" ? raw.subtypeCode.trim().toLowerCase() || null : null;
+  if (subtypeCodeValue && (subtypeCodeValue.length > 255 || !/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(subtypeCodeValue) || !/[a-z]/.test(subtypeCodeValue))) {
+    return { ok: false, message: "Код подтипа должен быть указан латиницей" };
+  }
+  const typeValue = typeof raw.type === "string" ? raw.type.trim().toLowerCase() || null : null;
+  const subtypeValue = typeof raw.subtype === "string" ? raw.subtype.trim() || null : null;
+  const isRussianText = (value: string) =>
+    value.length <= 255 && /[а-яё]/i.test(value) && /^[а-яё0-9\s.,()«»"'\-]+$/i.test(value);
+  if (typeValue && (typeValue.length > 255 || !/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(typeValue) || !/[a-z]/.test(typeValue))) {
+    return { ok: false, message: "Тип должен быть указан латиницей" };
+  }
+  if (subtypeValue && !isRussianText(subtypeValue)) {
+    return { ok: false, message: "Подтип должен быть указан на русском языке" };
+  }
+  if (raw.catalogTypeLabel !== undefined && typeof raw.catalogTypeLabel !== "string") {
+    return { ok: false, message: "Название типа в каталоге должно быть строкой" };
+  }
+  const catalogTypeLabel = typeof raw.catalogTypeLabel === "string" ? raw.catalogTypeLabel.trim() : "";
+  if (catalogTypeLabel && (!typeValue || !isRussianText(catalogTypeLabel))) {
+    return { ok: false, message: "Для названия типа в каталоге укажите тип латиницей и название на русском" };
+  }
   const hasShortDescription = typeof raw.shortDescription === "string";
   const shortDescriptionValue = hasShortDescription
     ? (raw.shortDescription as string).trim().slice(0, 255) || null
@@ -209,6 +284,9 @@ function parseProductPayload(body: unknown):
       category,
       subcategory,
       ...(hasType ? { type: typeValue } : {}),
+      ...(hasSubtype ? { subtype: subtypeValue } : {}),
+      ...(hasSubtypeCode ? { subtypeCode: subtypeCodeValue } : {}),
+      ...(catalogTypeLabel ? { catalogTypeLabel } : {}),
       ...(hasShortDescription ? { shortDescription: shortDescriptionValue } : {}),
       status,
       price: basePrice,
@@ -323,6 +401,16 @@ export async function list(req: Request, res: Response) {
   });
 }
 
+/** Existing Latin type codes, including drafts, for the admin dropdown. */
+export async function listTypeOptions(_req: Request, res: Response) {
+  const rows = await db.select({type: productsInProducts.type}).from(productsInProducts).groupBy(productsInProducts.type);
+  const types = Array.from(new Set(rows
+    .map((row) => row.type?.trim().toLowerCase() ?? "")
+    .filter((value) => /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(value) && /[a-z]/.test(value))))
+    .sort();
+  return res.json({data: types});
+}
+
 export async function getOne(req: Request, res: Response) {
   const id = String(req.params.id ?? "").trim();
   if (!UUID_RE.test(id)) {
@@ -335,32 +423,56 @@ export async function getOne(req: Request, res: Response) {
   return res.json({ data: product });
 }
 
+// Labels are global for a type slug; only an explicitly supplied label is updated.
+async function saveTypeLabel(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], data: NormalizedProductPayload) {
+  if (!data.catalogTypeLabel || !data.type) return;
+  await tx.insert(catalogLabelsInProducts).values({
+    kind: "type",
+    slug: data.type,
+    labelRu: data.catalogTypeLabel,
+  }).onConflictDoUpdate({
+    target: [catalogLabelsInProducts.kind, catalogLabelsInProducts.slug],
+    set: {labelRu: data.catalogTypeLabel},
+  });
+}
+
 export async function create(req: Request, res: Response) {
   const parsed = parseProductPayload(req.body);
   if (!parsed.ok) {
     return res.status(400).json({ message: parsed.message });
   }
   const data = parsed.data;
+  if (!data.type || data.type.replace(/[^a-z]/gi, "").length < 3 || !data.subtypeCode || data.subtypeCode.replace(/[^a-z]/gi, "").length < 3) {
+    return res.status(400).json({message: "Для создания товара укажите в type и subtype не менее трёх латинских букв"});
+  }
+  if (data.sku) {
+    return res.status(400).json({message: "Артикул нового товара формируется автоматически"});
+  }
+  const type = data.type;
+  const subtypeCode = data.subtypeCode;
 
   try {
     const createdId = await db.transaction(async (tx) => {
-      const slug = await generateUniqueSlug(tx, data.name);
+      const {sku, slug} = await generateProductIdentifiers(tx, data.name, type, subtypeCode);
       const [product] = await tx.insert(productsInProducts).values({
         name: data.name,
         slug,
         description: data.description,
         category: data.category,
-        subcategory: data.subcategory ?? data.category,
+        subcategory: data.subcategory ?? null,
         ...(data.type !== undefined ? { type: data.type } : {}),
+        ...(data.subtype !== undefined ? { subtype: data.subtype } : {}),
+        ...(data.subtypeCode !== undefined ? { subtypeCode: data.subtypeCode } : {}),
         ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
         status: data.status,
         price: String(data.price),
-        sku: data.sku ?? `PLANT-${randomUUID().slice(0, 8).toUpperCase()}`,
+        sku,
         previewImage: data.previewImage,
         careInstructions: data.careInstructions,
         updated: new Date(),
       }).returning();
       if (!product) throw new Error("Product insert did not return a row");
+      await saveTypeLabel(tx, data);
 
       for (const variant of data.variants) {
         const [savedVariant] = await tx.insert(productVariantsInProducts).values({
@@ -387,6 +499,7 @@ export async function create(req: Request, res: Response) {
     const fullProduct = await findFullProduct(createdId);
     return res.status(201).json({ data: fullProduct });
   } catch (error) {
+    if (error instanceof ProductIdentifierError) return res.status(409).json({message: error.message});
     getLogger("adminProductsController").error({ error }, "failed to create admin product");
     return res.status(500).json({ message: "Could not create product" });
   }
@@ -406,6 +519,11 @@ export async function update(req: Request, res: Response) {
 
   try {
     const outcome = await db.transaction(async (tx) => {
+      if (data.sku) {
+        await tx.execute(sql`LOCK TABLE "products"."products" IN SHARE ROW EXCLUSIVE MODE`);
+        const duplicate = await tx.execute(sql`SELECT id FROM products.products WHERE lower(sku) = lower(${data.sku}) AND id <> ${id} LIMIT 1`);
+        if (duplicate.rows.length) throw new ProductIdentifierError("Артикул уже используется другим товаром");
+      }
       const [existing] = await tx
         .select({
           id: productsInProducts.id,
@@ -431,8 +549,10 @@ export async function update(req: Request, res: Response) {
           slug: nextSlug,
           description: data.description,
           category: data.category,
-          subcategory: data.subcategory ?? existing.subcategory ?? data.category,
+          ...(data.subcategory !== undefined ? { subcategory: data.subcategory } : {}),
           ...(data.type !== undefined ? { type: data.type } : {}),
+          ...(data.subtype !== undefined ? { subtype: data.subtype } : {}),
+          ...(data.subtypeCode !== undefined ? { subtypeCode: data.subtypeCode } : {}),
           ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
           status: data.status,
           price: String(data.price),
@@ -442,6 +562,8 @@ export async function update(req: Request, res: Response) {
           updated: new Date(),
         })
         .where(eq(productsInProducts.id, id));
+
+      await saveTypeLabel(tx, data);
 
       const existingVariants = await tx
         .select({ id: productVariantsInProducts.id })
@@ -520,6 +642,7 @@ export async function update(req: Request, res: Response) {
     const fullProduct = await findFullProduct(id);
     return res.status(200).json({ data: fullProduct });
   } catch (error) {
+    if (error instanceof ProductIdentifierError) return res.status(409).json({message: error.message});
     getLogger("adminProductsController").error({ error, id }, "failed to update admin product");
     return res.status(500).json({ message: "Could not update product" });
   }

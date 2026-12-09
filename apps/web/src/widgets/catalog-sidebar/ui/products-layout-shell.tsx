@@ -25,10 +25,12 @@ import { ProductsHeader } from "./products-header";
 export function ProductsLayoutShell({
   initialLabels,
   initialMeta,
+  siteUrl,
   children,
 }: {
   initialLabels?: CatalogLabels;
   initialMeta?: ProductsMeta;
+  siteUrl: string;
   children?: ReactNode;
 }) {
   return (
@@ -47,7 +49,7 @@ export function ProductsLayoutShell({
             </div>
           }
         >
-          <ProductsHeader />
+          <ProductsHeader siteUrl={siteUrl} />
         </Suspense>
 
         <div className="mb-8 w-full flex flex-wrap items-center gap-3">

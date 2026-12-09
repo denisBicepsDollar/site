@@ -1,141 +1,85 @@
 # Зелёные усы (`zelenyeusy.ru`)
 
-Монорепозиторий (npm workspaces): витрина Next.js, админ-панель, API, статический легаси-магазин и общий UI-кит.
+Монорепозиторий npm workspaces: Next.js-витрина (`apps/web`), React/Vite-админка (`apps/admin`), Express API (`apps/api`), общий UI (`packages/ui`). `apps/shop` — старая витрина, в production не используется.
 
-## Структура
+## Production: сборка и запуск
 
-| Каталог | Что это |
-|---|---|
-| `apps/web` | Витрина (Next.js 16), порт **3001** |
-| `apps/admin` | Админ-панель (React + Vite), порт **5173** |
-| `apps/api` | Backend (Express 5 + Drizzle ORM + PostgreSQL), порт **3000** |
-| `apps/shop` | Легаси-магазин на HTML/CSS/JS (раздаётся nginx) |
-| `packages/ui` | Общий UI-кит `@site/ui` |
-| `infra/` | SQL-инициализация БД (`infra/db-init/`), конфиги nginx и мониторинга |
+Требуются Docker Engine с Compose v2, доступные DNS-записи и порты 80/443, PostgreSQL 15 и сертификат. Здесь описан один сервер с PostgreSQL внутри Compose. Все команды выполняются из корня **нужной версии** репозитория: deploy не делает `git pull`, reset, смену ветки или удаление данных.
 
-Подробнее по каждому сервису — в `apps/*/README.md`.
+1. Скопируйте `.env.example` в `.env`, заполните все обязательные значения: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `CONNECTION_STRING`, `SECRET_KEY`. Для новой базы, например, `CONNECTION_STRING=postgres://<user>:<password>@db:5432/<database>` с теми же значениями, что у Postgres. Генерируйте случайные длинные пароли и JWT-секрет (например, `openssl rand -hex 32`), не используйте примеры или `admin/123`. Используйте URL-safe символы или percent-encoding в URI. `.env` должен быть доступен только нужным администраторам. Для существующей БД параметры подключения должны совпадать с реальными: изменение `POSTGRES_*` в `.env` **не меняет** уже созданные роли, пароль и базу в `pgdata`.
+2. `NEXT_PUBLIC_SITE_URL` задаёт публичный HTTPS URL без пути; `NEXT_PUBLIC_DADATA_TOKEN` — публичный токен подсказок DaData, видимый в браузере, а не секретный ключ. Он необязателен: без него адрес вводится вручную. Эти переменные встраиваются при **сборке** web, после изменения необходима пересборка. `POCHTA_FROM_INDEX` — индекс отправления Почты России.
+3. Выпустите сертификат на все три имени `zelenyeusy.ru`, `www.zelenyeusy.ru`, `admin.zelenyeusy.ru` с именем сертификата `zelenyeusy.ru`. Nginx ожидает `infra/nginx/certs/live/zelenyeusy.ru/{fullchain.pem,privkey.pem}`. Конфигурация рассчитана на эти домены; для других нужно изменить оба `server_name`, пути сертификата и `NEXT_PUBLIC_SITE_URL`. Сертификат должен содержать все имена (SAN). Если сертификаты старой установки находятся в `./nginx/certs`, перенесите **всю** директорию с `archive`, `live`, `renewal` с сохранением ссылок/прав, после создания резервной копии; не перезаписывайте существующие сертификаты.
+4. На пустом сервере можно получить первый сертификат standalone-режимом (DNS уже указывает на сервер, порт 80 свободен; если старый nginx работает — потребуется остановить его на время):
+
+   ```bash
+   docker compose --profile tools run --rm --no-deps -p 80:80 certbot certonly --standalone --cert-name zelenyeusy.ru -d zelenyeusy.ru -d www.zelenyeusy.ru -d admin.zelenyeusy.ru
+   ```
+
+   Следуйте запросам certbot. Если сертификат уже существует, прежде проверьте имена и срок действия. После старта Nginx продление webroot: `docker compose --profile tools run --rm --no-deps certbot renew --webroot -w /var/www/certbot && docker compose exec nginx nginx -s reload`. Настройте эту команду в cron/systemd timer (например, дважды в день) и мониторинг срока сертификата; автоматически она не запускается.
+5. При обновлении существующего магазина **сначала создайте и проверьте резервную копию БД и изображений**. Убедитесь, что `./pgdata` — прежняя директория данных, что версия Postgres и путь к `.env` правильные, а `CONNECTION_STRING` указывает на нужную БД. Никакие SQL seed или init-скрипты автоматически не запускаются. Остановите все другие экземпляры API и пишущие в БД процессы, проверьте миграции на копии базы. Проверьте старый Compose project и контейнер БД: нельзя запускать два PostgreSQL, использующих один `pgdata`; если установка переносится в другой Compose project, сначала корректно остановите старый PostgreSQL, не удаляя данные. Если обе `messages.contacts` и `messages.messages` содержат записи, миграция намеренно остановится — требуется ручное согласование после backup (см. раздел ниже). Новая БД также создаётся миграциями, не seed.
+6. Запустите `./deploy.sh --backup-verified`. Он собирает образы по lockfile, запускает БД, останавливает API, выполняет миграции отдельной командой и запускает API, web и nginx. Это не zero-downtime обновление; если миграция прервалась, API останется остановленным — исследуйте ошибку и восстановите/согласуйте данные, а не запускайте seed. Восстановление базы из резервной копии при необходимости — отдельная операция. Для существующей базы сверяйте историю Drizzle и схему на копии до переключения. Не выполняйте `docker compose down -v` и не удаляйте `pgdata`/volumes.
+7. Создайте администратора для **новой базы**, если его ещё нет. Скрипт не перезаписывает существующую учётную запись. Пароль вводится без отображения, не передаётся через аргументы или переменные контейнера; нужен интерактивный bash на сервере:
+
+   ```bash
+   read -r -p 'Логин администратора: ' admin_user
+   read -r -s -p 'Пароль (не менее 12 символов, до 72 байт UTF-8): ' admin_password; echo
+   printf '%s\n' "$admin_password" | docker compose exec -T api node scripts/create-admin.mjs "$admin_user"
+   unset admin_password
+   ```
+
+   В существующей БД проверьте учётные записи и смените/удалите все тестовые или слабые пароли до открытия доступа. При повторном запуске скрипт не меняет пароль. Уникальность имени обеспечивается только между запусками этого скрипта; прежде проверьте существующие дубликаты пользователей.
+8. Проверьте `docker compose ps`, `docker compose logs --tail=100 api web nginx`, HTTPS и цепочку сертификата на всех доменах, витрину и каталог, `/sitemap.xml`, `/robots.txt`, вход и выход админки, загрузку и повторное открытие изображения, создание заказа и обращение. В healthcheck API используется `/health/ping` (процесс), `/health` дополнительно проверяет БД. SEO и товары требуют доступной базы и наполненного каталога. Заполните реквизиты в юридических документах до публикации и согласуйте их с юристом.
+
+Изображения хранятся в Docker volume `product_images`, база — в прежнем `./pgdata`. При переходе со старой установки заранее найдите **фактический** каталог изображений и сохраните копию. После создания volume и запуска API можно скопировать файлы из проверенного старого каталога, не перезаписывая совпадения:
+
+```bash
+tar -C /ПУТЬ/К/СТАРЫМ/admin-products -cf - . | docker compose exec -T api tar -C /app/apps/api/uploads/admin-products --keep-old-files -xf -
+```
+
+Сверьте файлы и права, затем проверьте URL; не удаляйте старый каталог до проверки. Старые изображения, записанные в БД как другие пути (например, `/images/` прежнего `shop`), этот volume автоматически не переносит: до переключения проверьте URL в копии БД и настройте совместимую раздачу либо аккуратно перенесите файлы и ссылки. Бэкапы должны охватывать **и БД, и volume**. Откат к старой версии приложения может быть несовместим с новой схемой — заранее проверяйте восстановление пары «код + БД + изображения».
+
+Локальный HTTP-only smoke test: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build` (после настройки `.env` и миграций). Витрина — `http://localhost`, админка — `http://admin.localhost` (на некоторых системах нужны записи hosts). Этот режим без TLS не предназначен для Интернета. `docker-compose.ci.yml` — аналогичный HTTP override. Порты Postgres, API и Next наружу не опубликованы. Nginx должен оставаться единственным внешним прокси и перезаписывать `X-Forwarded-For`: лимиты на границе считаются по клиентскому IP, запросы форм Next передают его API; SSR-запросы каталога не учитываются общим лимитом контейнера. При дополнительном балансировщике нужно отдельно настроить доверенные real IP и проверить rate limiting. Без Nginx доступ к админке, маршрутам и cookie отличается от production.
+
+### Проверка контейнеров перед выкладкой
+
+На машине с Docker Compose v2, Node.js >=22, OpenSSL и доступом к Docker Hub запустите `./tests/docker/smoke.sh`. Тест создаёт отдельный случайно названный Compose-проект, временный самоподписанный сертификат, отдельные volumes и только локальные порты `127.0.0.1:18080`/`127.0.0.1:18443` (изменяются через `SMOKE_HTTP_PORT` и `SMOKE_HTTPS_PORT`). Он собирает production Dockerfile, запускает PostgreSQL, дважды применяет миграции, проверяет `nginx -t`, запуск certbot, HTTPS-маршруты, вход, загрузку и сохранность изображения после перезапуска, товар, заказ и обращение. В конце удаляются только тестовые контейнеры, volumes и временные файлы этого проекта; рабочая база, `.env` и production-сертификаты не используются. Если порты заняты, задайте свободные. Для настоящего сертификата, DNS, бэкапа существующей базы и перехода со старой установки необходима отдельная проверка.
 
 ---
 
-## Требования
+## Локальная разработка
 
-- **Node.js** `>= 22.13.0` и **npm** `>= 10`
-- **PostgreSQL** `15+` (локально или в Docker-контейнере)
-
----
-
-## 1. Установка зависимостей и настройка `.env`
+Нужны Node.js >=22.13 и npm >=10; используйте `npm ci`. Для API запустите отдельный PostgreSQL, заполните `CONNECTION_STRING=postgres://...@localhost:5432/...` и `SECRET_KEY` в корневом `.env`, затем `npm run db:migrate --workspace=api`. Запускайте `npm run dev:api`, `npm run dev:web` и `npm run dev:admin` в отдельных терминалах. Тестовые данные `infra/db-init/seed.sql` содержат admin/123 и тестовые товары — использовать **только локально**, никогда не применять к production. Локальная строка подключения `localhost` не работает внутри контейнера: там должен использоваться `db`.
 
 ```bash
-npm install
-cp .env.example .env
+npm test       # архитектура, UI, админка, web, API
+npm run build  # собирает все три приложения
 ```
 
-При необходимости отредактируйте `.env` в корне репозитория (или `apps/api/.env`). Основные переменные для локального запуска:
+### Исправление таблицы обращений в существующей БД
 
-```env
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=12345
-POSTGRES_DB=zelenyeusy
+API использует `messages.messages`. Инициализационные Docker-скрипты **не выполняются повторно** на существующем volume. Сначала остановите все старые и новые экземпляры API, чтобы исключить параллельные записи, и создайте проверенную резервную копию базы (включая обе таблицы и последовательности). Не удаляйте volume и не запускайте `seed.sql` на рабочей базе.
 
-CONNECTION_STRING=postgres://postgres:12345@localhost:5432/zelenyeusy
-SECRET_KEY=dev-secret-1234567890
-LOG_LEVEL=debug
-```
+Проверьте, что `CONNECTION_STRING` указывает на ту же БД, которую использует API, и примените миграции из корня проекта:
 
-> `apps/api` и `drizzle-kit` автоматически подхватывают `.env` как из `apps/api/.env`, так и из корня репозитория.
-
----
-
-## 2. Подготовка PostgreSQL
-
-Выберите один из двух способов:
-
-### Вариант A: Локальный PostgreSQL
-
-Убедитесь, что локальный сервер PostgreSQL запущен на порту `5432`, а пользователь, пароль и база данных из `CONNECTION_STRING` существуют:
-
-```bash
-createdb -U postgres zelenyeusy
-```
-
-### Вариант B: PostgreSQL в Docker-контейнере
-
-#### Вариант B1 — пустой контейнер (если далее будете заполнять и мигрировать вручную)
-
-```bash
-docker run -d \
-  --name zelenyeusy-db \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=12345 \
-  -e POSTGRES_DB=zelenyeusy \
-  -p 5432:5432 \
-  postgres:15-alpine
-```
-
-#### Вариант B2 — контейнер с автоматической инициализацией из `infra/db-init`
-
-При первом старте на пустом volume PostgreSQL автоматически выполнит `backup.sql` и `seed.sql`:
-
-```bash
-docker run -d \
-  --name zelenyeusy-db \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=12345 \
-  -e POSTGRES_DB=zelenyeusy \
-  -p 5432:5432 \
-  -v "$(pwd)/infra/db-init:/docker-entrypoint-initdb.d:ro" \
-  postgres:15-alpine
-```
-
----
-
-## 3. Тестовые данные БД (`infra/db-init/`)
-
-В `infra/db-init/` находятся два идемпотентных SQL-скрипта:
-
-- `infra/db-init/backup.sql` — создание схем (`messages`, `orders`, `products`, `users`) и всех таблиц по актуальной схеме.
-- `infra/db-init/seed.sql` — тестовое наполнение:
-  - пользователь для входа в админку: логин `admin`, пароль `123`;
-  - справочник русских названий категорий, подкатегорий и типов (`products.catalog_labels`);
-  - 12 тестовых товаров (комнатные и садовые, статусы `active`, `draft`, `archived`), 23 варианта с ценами, скидками и остатками, изображения;
-  - 4 тестовых заказа (`orders.orders` + `orders.order_items`);
-  - 3 тестовых обращения из формы обратной связи (`messages.contacts`).
-
-### Заполнение локальной БД (или контейнера без автоинициализации)
-
-Если используете **локальный PostgreSQL**:
-
-```bash
-psql "postgres://postgres:12345@localhost:5432/zelenyeusy" \
-  -f infra/db-init/backup.sql \
-  -f infra/db-init/seed.sql
-```
-
-Если PostgreSQL запущен в **Docker-контейнере** (`zelenyeusy-db`) без монтирования `/docker-entrypoint-initdb.d`:
-
-```bash
-docker exec -i zelenyeusy-db psql -U postgres -d zelenyeusy < infra/db-init/backup.sql
-docker exec -i zelenyeusy-db psql -U postgres -d zelenyeusy < infra/db-init/seed.sql
-```
-
-> При запуске контейнера по варианту **B2** оба скрипта выполняются автоматически. Повторный запуск `seed.sql` безопасен (`ON CONFLICT DO NOTHING`).
-
----
-
-## 4. Миграции из `apps/api` в БД
-
-Примените Drizzle-миграции из `apps/api/drizzle/` в базу данных (используется `CONNECTION_STRING` из `.env`):
-
-```bash
+```powershell
 npm run db:migrate --workspace=api
 ```
 
-Или напрямую из директории `apps/api`:
+Миграция `20261209000000_repair_messages` создаёт таблицу, если её нет, или переименовывает `contacts`, если существует только она. Если обе таблицы есть и `messages.messages` пуста, строки копируются с прежними ID, последовательность обновляется, а оригинал сохраняется как `messages.contacts_legacy_migrated`. Если обе заполнены или архив уже существует, миграция останавливается: не удаляйте таблицы и не повторяйте вслепую. Сверьте их по резервной копии и вручную согласуйте возможные совпадения ID перед повтором. Никаких автоматических конфликтных объединений не выполняется. На время переноса не используйте старую версию API, пишущую в `contacts`.
 
-```bash
-cd apps/api
-npx drizzle-kit migrate
+При необходимости можно запустить **только эту** идемпотентную SQL-миграцию через `psql` (это не отметит её в журнале Drizzle):
+
+```powershell
+psql "$env:CONNECTION_STRING" -v ON_ERROR_STOP=1 -f apps/api/drizzle/20261209000000_repair_messages/migration.sql
+```
+
+Затем запустите обновлённый API и проверьте отправку и список сообщений. Если 500 сохраняется, в журнале API будет `sqlState` без текста запроса и пользовательских данных. Например, `42P01` означает отсутствующее отношение, `42703` — отсутствующий столбец, `42501` — недостаточно прав. Проверьте схему и права именно подключённой роли (включая `USAGE` схемы и `SELECT`/`INSERT` таблицы и доступ к последовательности). Не присылайте содержимое сообщений, пароли или строку подключения. Чтобы проверить существование таблиц без чтения сообщений:
+
+```sql
+SELECT current_database(), current_user,
+       to_regclass('messages.messages') AS current_table,
+       to_regclass('messages.contacts') AS legacy_table,
+       to_regclass('messages.contacts_legacy_migrated') AS legacy_archive;
 ```
 
 Для быстрой синхронизации схемы при разработке также доступна команда:
@@ -145,57 +89,3 @@ npm run db:push --workspace=api
 ```
 
 ---
-
-## 5. Запуск приложений для разработки
-
-Запустите сервисы в отдельных терминалах из корня репозитория:
-
-```bash
-npm run dev:api    # http://localhost:3000
-npm run dev:web    # http://localhost:3001
-npm run dev:admin  # http://localhost:5173
-```
-
-- Проверка API: `http://localhost:3000/health/ping` и `http://localhost:3000/api/v1/products`
-- Витрина: `http://localhost:3001`
-- Админка: `http://localhost:5173` (логин `admin`, пароль `123`)
-
----
-
-## 6. Опционально: мониторинг (`docker-compose.monitoring.yml`)
-
-> **Важно:** работоспособность стека мониторинга (`alloy`, `loki`, `grafana`) ещё **не проверялась**.
-
-Конфигурация находится в `docker-compose.monitoring.yml`. Перед запуском создайте файл окружения:
-
-```bash
-cp .env.monitoring.example .env.monitoring
-```
-
-Опциональный запуск:
-
-```bash
-docker compose -f docker-compose.monitoring.yml --env-file .env.monitoring up -d
-```
-
-Что стоит учитывать перед проверкой мониторинга:
-
-- В `docker-compose.monitoring.yml` используется внешняя сеть `site_app-net` (при необходимости создаётся вручную: `docker network create site_app-net`).
-- Grafana проброшена на `127.0.0.1:3001:3000`, поэтому при одновременном запуске с `npm run dev:web` (`http://localhost:3001`) будет конфликт порта `3001`.
-- Файлы мониторинга в репозитории лежат в `infra/monitoring/`, а в `docker-compose.monitoring.yml` сейчас указаны пути `./monitoring/...` — перед реальным запуском их может потребоваться поправить.
-
----
-
-## 7. Проверки и продакшен
-
-```bash
-npm run test:api              # тесты API и конфигов (не требуют живой БД)
-npm run test:ui               # тесты @site/ui
-npm run lint --workspace api  # линтер API
-npm run lint --workspace admin # линтер админки
-npm run build --workspace api  # сборка API
-npm run build --workspace admin # сборка админки
-```
-
-- `docker-compose.yml` + `docker-compose.dev.yml` — nginx, api, db, certbot (пути рассчитаны на раскладку сервера).
-- Деплой на сервер: `deploy.sh` (запускается CI при пуше в `main`).

@@ -19,10 +19,12 @@
     "build:admin": "npm run build --workspace admin",
     "build:web": "npm run build --workspace web",
     "lint": "npm run lint --workspaces --if-present",
-    "test": "npm run test:architecture && npm run test:ui && npm run test:api",
+    "test": "npm run test:architecture && npm run test:ui && npm run test:admin && npm run test:web && npm run test:api",
     "test:architecture": "node --test tests/*.test.js",
     "test:ui": "npm run test --workspace @site/ui",
     "test:api": "npm run test --workspace api",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run build",
+    "test:admin": "npm run test --workspace admin",
+    "test:web": "npm run test --workspace web"
   }
 }

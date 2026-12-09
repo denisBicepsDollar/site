@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -18,6 +18,9 @@ import {
   Truck,
 } from "lucide-react";
 import { Eyebrow, Reveal } from "@/shared/ui/reveal";
+import { ProductGallery } from "./product-gallery";
+import { getProductBreadcrumbs, getRelatedProducts, getTypeCatalogHref } from "../lib/product-navigation";
+import { collectProductGalleryImages, DEFAULT_PRODUCT_IMAGE } from "./product-gallery-images";
 import {
   getCategoryLabel,
   getSubcategoryLabel,
@@ -62,7 +65,7 @@ interface ProductScreenProps {
   isError?: boolean;
 }
 
-const DEFAULT_IMAGE = "/default-image.png";
+const DEFAULT_IMAGE = DEFAULT_PRODUCT_IMAGE;
 
 export default function ProductScreen({
   product,
@@ -108,33 +111,10 @@ export default function ProductScreen({
     [sortedVariants, selectedVariantId],
   );
 
-  const galleryImages = useMemo(() => {
-    const candidates = hasSelectedVariant
-      ? [
-          currentVariant?.previewImage,
-          ...(currentVariant?.images ?? []),
-          product?.previewImage,
-          ...(product?.images ?? []),
-        ]
-      : [
-          product?.previewImage,
-          currentVariant?.previewImage,
-          ...(currentVariant?.images ?? []),
-          ...(product?.images ?? []),
-        ];
-    const seen = new Set<string>();
-    const unique: string[] = [];
-    for (const raw of candidates) {
-      const trimmed = raw?.trim();
-      if (!trimmed || seen.has(trimmed)) continue;
-      seen.add(trimmed);
-      unique.push(trimmed);
-    }
-    if (unique.length > 1) {
-      return unique.filter((src) => src !== DEFAULT_IMAGE);
-    }
-    return unique.length > 0 ? unique : [DEFAULT_IMAGE];
-  }, [currentVariant, hasSelectedVariant, product?.images, product?.previewImage]);
+  const galleryImages = useMemo(
+    () => collectProductGalleryImages(product, currentVariant, sortedVariants, hasSelectedVariant),
+    [product, currentVariant, sortedVariants, hasSelectedVariant],
+  );
 
   const [activeImage, setActiveImage] = useState<string>(
     () => galleryImages[0] ?? DEFAULT_IMAGE,
@@ -151,7 +131,7 @@ export default function ProductScreen({
         currentVariant?.images?.[0]?.trim() ||
         galleryImages[0] ||
         DEFAULT_IMAGE;
-    setActiveImage(preferred);
+    setActiveImage(galleryImages.includes(preferred) ? preferred : galleryImages[0]);
   }, [
     currentVariant?.id,
     currentVariant?.previewImage,
@@ -312,16 +292,8 @@ export default function ProductScreen({
     }
   };
 
-  const related = (products ?? [])
-    .filter(
-      (p) =>
-        p &&
-        p.id !== product.id &&
-        (!product.category ||
-          String(p.category ?? "").toLowerCase() ===
-            product.category.toLowerCase()),
-    )
-    .slice(0, 6);
+  const related = getRelatedProducts(product, products ?? []);
+  const breadcrumbs = getProductBreadcrumbs(product, labels);
 
   const categoryLabel = product.category
     ? getCategoryLabel(product.category, labels)
@@ -351,117 +323,31 @@ export default function ProductScreen({
       <div className="mx-auto">
         <Breadcrumb>
           <BreadcrumbList className="flex-wrap">
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href="/" />}>
-                Главная
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator>
-              <ChevronRight />
-            </BreadcrumbSeparator>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href="/products" />}>
-                Каталог
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            {product.category ? (
-              <>
-                <BreadcrumbSeparator>
-                  <ChevronRight />
-                </BreadcrumbSeparator>
+            {breadcrumbs.map((crumb, index) => (
+              <Fragment key={`${index}-${crumb.label}`}>
+                {index > 0 && <BreadcrumbSeparator><ChevronRight /></BreadcrumbSeparator>}
                 <BreadcrumbItem>
-                  <BreadcrumbLink
-                    render={
-                      <Link
-                        href={`/products/${encodeURIComponent(product.category)}`}
-                      />
-                    }
-                  >
-                    {categoryLabel}
-                  </BreadcrumbLink>
+                  {crumb.href ? (
+                    <BreadcrumbLink render={<Link href={crumb.href} />}>
+                      {crumb.label}
+                    </BreadcrumbLink>
+                  ) : <BreadcrumbPage>{crumb.label}</BreadcrumbPage>}
                 </BreadcrumbItem>
-              </>
-            ) : null}
-            {product.category && product.subcategory && subcategoryLabel ? (
-              <>
-                <BreadcrumbSeparator>
-                  <ChevronRight />
-                </BreadcrumbSeparator>
-                <BreadcrumbItem>
-                  <BreadcrumbLink
-                    render={
-                      <Link
-                        href={`/products/${encodeURIComponent(product.category)}/${encodeURIComponent(product.subcategory)}`}
-                      />
-                    }
-                  >
-                    {subcategoryLabel}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-              </>
-            ) : null}
-            <BreadcrumbSeparator>
-              <ChevronRight />
-            </BreadcrumbSeparator>
-            <BreadcrumbItem>
-              <BreadcrumbPage>{product.name}</BreadcrumbPage>
-            </BreadcrumbItem>
+              </Fragment>
+            ))}
           </BreadcrumbList>
         </Breadcrumb>
 
         <div className="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-16">
           {/* Фото и миниатюры */}
-          <Reveal className="mx-auto w-full max-w-lg lg:sticky lg:top-32 lg:self-start">
-            <div className="relative overflow-hidden rounded-[28px] bg-parchment shadow-[0_60px_80px_-55px_rgba(20,38,27,0.5)]">
-              <motion.img
-                key={activeImage}
-                src={activeImage || DEFAULT_IMAGE}
-                alt={product.name}
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (!img.src.endsWith(DEFAULT_IMAGE)) {
-                    img.src = DEFAULT_IMAGE;
-                  }
-                }}
-                initial={{ opacity: 0, scale: 1.03 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="aspect-[3/4] w-full object-cover"
-              />
-              {product.badge && (
-                <span className="absolute left-5 top-5 rounded-full bg-clay px-4 py-2 text-[11px] font-bold uppercase [0.16em] text-cream">
-                  {product.badge}
-                </span>
-              )}
-            </div>
-
-            {galleryImages.length > 1 && (
-              <div className="mt-4 flex flex-wrap gap-3">
-                {galleryImages.map((imgUrl, index) => {
-                  const isCurrent = activeImage === imgUrl;
-                  return (
-                    <button
-                      key={`${imgUrl}-${index}`}
-                      type="button"
-                      onClick={() => setActiveImage(imgUrl)}
-                      aria-label={`Фото ${index + 1}`}
-                      className={`size-16 overflow-hidden rounded-xl border-2 transition-all ${
-                        isCurrent
-                          ? "border-forest ring-2 ring-forest/20"
-                          : "border-transparent opacity-70 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={imgUrl}
-                        alt={`${product.name} — фото ${index + 1}`}
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </Reveal>
+          <ProductGallery
+            key={product.id}
+            name={product.name}
+            badge={product.badge}
+            images={galleryImages}
+            activeImage={activeImage}
+            onSelectImage={setActiveImage}
+          />
 
           {/* Информация и покупка */}
           <motion.div
@@ -754,20 +640,20 @@ export default function ProductScreen({
                   Похожие{" "}
                   <em className="font-light italic text-clay">растения</em>
                 </h2>
-                {product.category && (
+                {product.type?.trim() && (
                   <Link
-                    href={`/products/${encodeURIComponent(product.category)}`}
+                    href={getTypeCatalogHref(product.type)}
                     className="text-[12px] font-bold uppercase text-leaf underline-offset-4 transition-colors hover:text-clay hover:underline"
                   >
-                    Все {categoryLabel.toLowerCase()}
+                    Все растения этого типа
                   </Link>
                 )}
               </div>
             </Reveal>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-5 gap-y-12 pb-3 ">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,min(220px,100%))] sm:gap-4">
               {related.map((p, i) => (
-                <Reveal key={p.id} delay={i * 0.06}>
-                  <ProductCard product={p} />
+                <Reveal key={p.id} delay={i * 0.06} className="min-w-0 [&>div]:h-full">
+                  <ProductCard product={p} compactOnMobile />
                 </Reveal>
               ))}
             </div>

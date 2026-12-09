@@ -212,16 +212,50 @@ export async function createOrder(
 
 export type AdminOrderStatus = "new" | "confirmed" | "processing" | "shipped" | "completed" | "cancelled";
 
-const STATUS_TRANSITIONS: Record<AdminOrderStatus, AdminOrderStatus[]> = {
-  new: ["confirmed", "cancelled"],
-  confirmed: ["processing", "cancelled"],
-  processing: ["shipped", "cancelled"],
-  shipped: ["completed", "cancelled"],
-  completed: [],
-  cancelled: [],
-};
+// Прямой порядок этапов заказа: шаг назад разрешён на один этап.
+export const ORDER_STATUS_FLOW: AdminOrderStatus[] = [
+  "new",
+  "confirmed",
+  "processing",
+  "shipped",
+  "completed",
+];
 
-const ALLOWED_STATUSES = new Set<AdminOrderStatus>(Object.keys(STATUS_TRANSITIONS) as AdminOrderStatus[]);
+// Отмена разрешена из любого незавершённого статуса.
+const CANCELLABLE_STATUSES: AdminOrderStatus[] = [
+  "new",
+  "confirmed",
+  "processing",
+  "shipped",
+];
+
+const STATUS_TRANSITIONS: Record<AdminOrderStatus, AdminOrderStatus[]> = Object.fromEntries(
+  ORDER_STATUS_FLOW.map((status, index) => {
+    const allowed: AdminOrderStatus[] = [];
+    if (CANCELLABLE_STATUSES.includes(status)) allowed.push("cancelled");
+    const nextStatus = ORDER_STATUS_FLOW[index + 1];
+    if (nextStatus) allowed.push(nextStatus);
+    const previousStatus = ORDER_STATUS_FLOW[index - 1];
+    if (previousStatus) allowed.push(previousStatus);
+    return [status, allowed];
+  }),
+) as Record<AdminOrderStatus, AdminOrderStatus[]>;
+
+// Из отменённого заказа перевести никуда нельзя.
+STATUS_TRANSITIONS.cancelled = [];
+
+const ALLOWED_STATUSES = new Set<AdminOrderStatus>([...ORDER_STATUS_FLOW, "cancelled"]);
+
+/** Статусы, из которых разрешён переход в указанный статус (вперёд/назад на один этап или отмена). */
+export function getStatusTransitionSources(status: AdminOrderStatus): AdminOrderStatus[] {
+  return (Object.keys(STATUS_TRANSITIONS) as AdminOrderStatus[])
+    .filter((current) => STATUS_TRANSITIONS[current].includes(status));
+}
+
+/** Проверяет, допустим ли переход заказа из current в next. */
+export function canTransitionStatus(current: string, next: string): boolean {
+  return getStatusTransitionSources(next as AdminOrderStatus).includes(current as AdminOrderStatus);
+}
 
 export type UpdateAdminOrderResult =
   | {ok: true; order: NonNullable<Awaited<ReturnType<typeof orderRepo.getAdminOrderById>>>}
@@ -241,8 +275,7 @@ export async function updateAdminOrderStatus(id: number, status: unknown): Promi
   }
 
   const nextStatus = status as AdminOrderStatus;
-  const allowedFrom = (Object.keys(STATUS_TRANSITIONS) as AdminOrderStatus[])
-    .filter((current) => STATUS_TRANSITIONS[current].includes(nextStatus));
+  const allowedFrom = getStatusTransitionSources(nextStatus);
   const result = await orderRepo.updateAdminOrderStatus(id, nextStatus, allowedFrom);
 
   if (result.kind === "not_found") return {ok: false, reason: "not_found"};
@@ -253,4 +286,8 @@ export async function updateAdminOrderStatus(id: number, status: unknown): Promi
   const order = await orderRepo.getAdminOrderById(id);
   if (!order) return {ok: false, reason: "not_found"};
   return {ok: true, order};
+}
+
+export async function deleteAdminOrder(id: number, expectedStatus?: string) {
+  return orderRepo.deleteAdminOrder(id, expectedStatus);
 }

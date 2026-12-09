@@ -32,7 +32,9 @@ export function PaymentInformation() {
     (state) => state.selectedShippingPath,
   );
   const agreeToTerms = useOrderStore((state) => state.agreeToTerms);
+  const agreeToPersonalData = useOrderStore((state) => state.agreeToPersonalData);
   const isSubmitting = useOrderStore((state) => state.isSubmitting);
+  const deliveryMeta = useOrderStore((state) => state.deliveryMeta);
   const cartItems = useCartStore((state) => state.cartItems);
 
   const isStepValid = validateOrderStep(2, {
@@ -40,8 +42,10 @@ export function PaymentInformation() {
     selectedShippingPath,
     selectedPaymentType,
     agreeToTerms,
+    agreeToPersonalData,
     isSubmitting,
     cartItems,
+    deliveryMeta,
   });
 
   return (
@@ -157,7 +161,7 @@ export function PaymentInformation() {
         </RadioGroup>
       </CardContent>
 
-      <CardFooter className="border-t justify-between gap-4">
+      <CardFooter className="border-t flex-wrap justify-between gap-4">
         <ButtonWithIcon
           type="button"
           variant="outline"

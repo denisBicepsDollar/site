@@ -219,7 +219,7 @@ function FieldFormReset({
   const form = useFormContext();
   React.useLayoutEffect(() => {
     handle.current = () => {
-      form.submitAttemptedRef.current = false;
+      form.submitCountRef.current = 0;
       for (const control of fieldElement.current?.querySelectorAll<
         HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
       >("input, select, textarea") ?? [])

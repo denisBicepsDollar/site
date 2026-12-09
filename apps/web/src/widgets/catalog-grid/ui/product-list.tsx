@@ -147,6 +147,7 @@ export function ProductList() {
     const hasFilterParams = Boolean(
       queryText ||
       searchParams.get("size") ||
+      searchParams.get("type") ||
       searchParams.get("minPrice") ||
       searchParams.get("maxPrice"),
     );
@@ -219,9 +220,9 @@ export function ProductList() {
   return (
     <>
       {/* Сетка карточек */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,min(220px,100%))] sm:gap-4">
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard key={product.id} product={product} compactOnMobile />
         ))}
       </div>
 

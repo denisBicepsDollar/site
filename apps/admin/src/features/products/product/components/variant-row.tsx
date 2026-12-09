@@ -46,7 +46,7 @@ export function VariantRow({
     return (
         <div
             className="
-                grid min-w-0 grid-cols-[minmax(3rem,1fr)_minmax(5.5rem,1.1fr)_5rem]
+                grid min-w-0 grid-cols-2 min-[360px]:grid-cols-[minmax(3rem,1fr)_minmax(5.5rem,1.1fr)_5rem]
                 items-center gap-x-2 gap-y-2.5 rounded-xl p-2.5 bg-black/[0.01]
                 border border-black/[0.05] transition-all duration-200
                 hover:bg-black/[0.02]
@@ -54,7 +54,7 @@ export function VariantRow({
                 sm:gap-x-3 sm:gap-y-0 sm:px-3 sm:py-2
             "
         >
-            <div className="min-w-0">
+            <div className="col-span-full min-w-0 min-[360px]:col-auto">
                 <span className="mb-1 block text-[10px] font-medium text-[#8E8E93] sm:hidden">Размер</span>
                 <Input
                     value={name}
@@ -94,8 +94,8 @@ export function VariantRow({
             {/* Фотографии варианта */}
             <div
                 className="
-                    col-span-full row-start-2 flex min-w-0 items-center justify-center gap-2
-                    overflow-x-auto overscroll-x-contain pb-1.5 no-scrollbar
+                    col-span-full row-start-3 flex min-w-0 flex-wrap items-center justify-center gap-2 pb-1.5
+                    min-[360px]:row-start-2 sm:flex-nowrap sm:overflow-x-auto sm:overscroll-x-contain sm:no-scrollbar
                     sm:col-auto sm:row-auto sm:pb-0 sm:pl-3
                 "
             >
@@ -149,7 +149,7 @@ export function VariantRow({
                 onClick={onRemove}
                 aria-label="Удалить вариант"
                 className="
-                    col-span-full w-full row-start-3 sm:row-start-1 sm:ml-auto rounded-full sm:h-8 sm:w-8
+                    col-span-full w-full row-start-4 min-[360px]:row-start-3 sm:row-start-1 sm:ml-auto rounded-full sm:h-8 sm:w-8
                     text-[#8E8E93] transition-all duration-200 active:scale-90
                     hover:bg-[#FF3B30]/10 hover:text-[#FF3B30]
                     sm:col-5

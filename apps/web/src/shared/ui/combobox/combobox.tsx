@@ -96,8 +96,8 @@ function isGroupedItems(
 }
 
 /** Whether `items` hold at least one option. */
-function hasOptions(items: readonly unknown[] | undefined): boolean {
-  if (!items || items.length === 0) return false;
+function hasOptions(items: unknown): boolean {
+  if (!Array.isArray(items) || items.length === 0) return false;
   return isGroupedItems(items)
     ? items.some((group) => group.items.length > 0)
     : true;
@@ -108,22 +108,25 @@ function hasOptions(items: readonly unknown[] | undefined): boolean {
  * Base UI compares an option with the value, and without a group that is left
  * empty.
  */
-function withoutChosen<Items extends readonly unknown[] | undefined>(
+function withoutChosen<Items>(
   items: Items,
   chosen: unknown,
   isItemEqualToValue: ((item: never, value: never) => boolean) | undefined,
 ): Items {
-  if (!items || !Array.isArray(chosen) || chosen.length === 0) return items;
+  // Base UI also accepts item collections; leave them intact rather than
+  // treating the collection object as an array.
+  if (!Array.isArray(items) || !Array.isArray(chosen) || chosen.length === 0) return items;
+  const array: readonly unknown[] = items;
   const equal = (item: unknown, value: unknown) =>
     item == null || value == null || !isItemEqualToValue
       ? Object.is(item, value)
       : isItemEqualToValue(item as never, value as never);
   const left = (item: unknown) => !chosen.some((value) => equal(item, value));
-  if (isGroupedItems(items))
-    return items
-      .map((group) => ({ ...group, items: group.items.filter(left) }))
+  if (isGroupedItems(array))
+    return array
+      .map((group: ComboboxGroup) => ({ ...group, items: group.items.filter(left) }))
       .filter((group) => group.items.length > 0) as unknown as Items;
-  return items.filter(left) as unknown as Items;
+  return array.filter(left) as unknown as Items;
 }
 
 export type ComboboxProps<

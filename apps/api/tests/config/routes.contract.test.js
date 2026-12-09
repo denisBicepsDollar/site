@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 const testDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(testDir, "../../../..");
 const adminSrc = join(root, "apps/admin/src");
-const shopSrc = join(root, "apps/shop");
+const shopSrc = join(root, "apps/web/src");
 const backendRoutes = join(root, "apps/api/src/routes/routes.ts");
 const backendAdminRoutes = join(root, "apps/api/src/routes/admin.ts");
 const nginxFiles = [
@@ -63,8 +63,8 @@ describe("Frontend/backend API contracts", () => {
 
     it("points shop API calls at endpoints registered by Express", () => {
         assert.match(shopText, /\/api\/v1\/products/);
-        assert.match(shopText, /\/api\/v1\/orders/);
-        assert.match(shopText, /\/api\/v1\/contacts/);
+        assert.match(shopText, /\/api\/orders/);
+        assert.match(shopText, /\/api\/contacts/);
         assert.match(routesText, /app\.get\("\/api\/v1\/products"/);
         assert.match(routesText, /app\.post\("\/api\/v1\/orders"/);
         assert.match(routesText, /app\.post\("\/api\/v1\/contacts"/);

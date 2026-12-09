@@ -27,7 +27,7 @@ export function ContactScreen({
     return (
         <div
             className={cn(
-                'bg-card border relative grid h-full w-full shadow md:grid-cols-2 lg:grid-cols-3',
+                'bg-card border relative grid h-full w-full grid-cols-[minmax(0,1fr)] shadow md:grid-cols-2 lg:grid-cols-3',
                 className,
             )}
             {...props}
@@ -36,7 +36,7 @@ export function ContactScreen({
             <PlusIcon className="absolute -top-3 -right-3 h-6 w-6"/>
             <PlusIcon className="absolute -bottom-3 -left-3 h-6 w-6"/>
             <PlusIcon className="absolute -right-3 -bottom-3 h-6 w-6"/>
-            <div className="flex flex-col justify-between lg:col-span-2">
+            <div className="flex min-w-0 flex-col justify-between lg:col-span-2">
                 <div className="relative h-full space-y-4 px-4 py-8 md:p-8">
                     <h1 className="text-3xl font-bold md:text-4xl lg:text-5xl">
                         {title}
@@ -72,11 +72,11 @@ function ContactInfo({
                      }) {
     const Icon = typeof icon === 'string' ? (ICON_MAP[icon] ?? Mail) : icon;
     return (
-        <div className={cn('flex items-center gap-3 py-3', className)} {...props}>
+        <div className={cn('flex min-w-0 items-center gap-3 py-3', className)} {...props}>
             <div className="bg-muted/40 rounded-lg p-3">
                 <Icon className="h-5 w-5"/>
             </div>
-            <div>
+            <div className="min-w-0 break-words">
                 <p className="font-medium">{label}</p>
                 <p className="text-muted-foreground text-xs">{value}</p>
             </div>

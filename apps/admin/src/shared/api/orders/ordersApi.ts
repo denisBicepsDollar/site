@@ -9,6 +9,7 @@ export interface AdminOrderItem {
     options: string;
     quantity: number;
     price: number;
+    previewImage: string | null;
 }
 
 export interface AdminOrder {
@@ -65,4 +66,8 @@ async function updateStatus(id: number, status: AdminOrderStatus): Promise<Admin
     return response.data;
 }
 
-export const ordersApi = {list, getById, updateStatus};
+async function remove(id: number, expectedStatus: string): Promise<void> {
+    await ordersClient.delete(`/${id}`, {params: {expectedStatus}});
+}
+
+export const ordersApi = {list, getById, updateStatus, remove};

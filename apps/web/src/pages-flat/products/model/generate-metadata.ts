@@ -66,15 +66,15 @@ export async function buildCatalogMetadata({
 
   const [labels, routeData] = await Promise.all([
     getCachedCatalogLabels(),
-    decodedCategory
-      ? getCachedCatalogProducts({
-          category: decodedCategory,
-          subcategory: decodedSubcategory,
-          type: type ? decodedType : undefined,
-          page: "1",
-        })
-      : Promise.resolve(undefined),
+    getCachedCatalogProducts({
+      category: decodedCategory,
+      subcategory: decodedSubcategory,
+      type: type ? decodedType : undefined,
+      page: "1",
+    }),
   ]);
+
+  if (routeData.isError) throw new Error("Catalog service unavailable");
 
   if (
     decodedCategory &&
@@ -114,6 +114,9 @@ export async function buildCatalogMetadata({
   } else if (decodedCategory && decodedSubcategory && subcategoryLabel && categoryLabel) {
     baseTitle = `${subcategoryLabel} — ${categoryLabel}`;
     description = `${subcategoryLabel} в категории «${categoryLabel}»: подбор по сорту, размеру и цене с бережной доставкой в «${SITE_NAME}».`;
+  } else if (!decodedCategory && typeLabel) {
+    baseTitle = typeLabel;
+    description = `${typeLabel} в каталоге интернет-магазина «${SITE_NAME}»: растения, цены и наличие.`;
   } else if (decodedCategory && categoryTitle) {
     baseTitle = categoryTitle;
     description = `${categoryTitle} в интернет-магазине «${SITE_NAME}». Удобный подбор по видам, размеру горшка и цене с доставкой.`;

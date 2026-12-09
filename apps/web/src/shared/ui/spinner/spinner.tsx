@@ -175,7 +175,7 @@ function SpinnerIndicator<V extends SpinnerVariant = "default">(
         data-slot="spinner"
         data-variant="default"
         role="status"
-        {...(props as React.ComponentProps<typeof CircleNotchIcon>)}
+        {...(props as unknown as React.ComponentProps<typeof CircleNotchIcon>)}
       >
         {svgName}
       </CircleNotchIcon>
@@ -197,7 +197,7 @@ function SpinnerIndicator<V extends SpinnerVariant = "default">(
         fill="none"
         role="status"
         viewBox="0 0 50 50"
-        {...(props as React.SVGProps<SVGSVGElement>)}
+        {...(props as unknown as React.SVGProps<SVGSVGElement>)}
       >
         <circle
           cx="25"
@@ -228,7 +228,7 @@ function SpinnerIndicator<V extends SpinnerVariant = "default">(
         fill="currentColor"
         role="status"
         viewBox="0 0 36 36"
-        {...(props as React.SVGProps<SVGSVGElement>)}
+        {...(props as unknown as React.SVGProps<SVGSVGElement>)}
       >
         {dotRingDots.map(({ angle, opacity }) => (
           <circle

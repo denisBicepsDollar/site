@@ -1,9 +1,31 @@
 const getBackendUrl = () =>
   process.env.BACKEND_URL || "http://localhost:3000";
 
+const DEFAULT_REVALIDATE = 60;
+const CATALOG_TAG = "catalog";
+
+type CatalogFetchOptions = {
+  noStore?: boolean;
+  revalidate?: number;
+  tags?: string[];
+};
+
+function catalogFetchCache(options?: CatalogFetchOptions) {
+  if (options?.noStore) {
+    return { cache: "no-store" as const };
+  }
+
+  return {
+    next: {
+      revalidate: options?.revalidate ?? DEFAULT_REVALIDATE,
+      tags: options?.tags ?? [CATALOG_TAG],
+    },
+  };
+}
+
 export async function getProducts(
   resolvedParams: Record<string, string> = {},
-  options?: { noStore?: boolean },
+  options?: CatalogFetchOptions,
 ) {
   try {
     const cleanParams: Record<string, string> = {};
@@ -17,9 +39,7 @@ export async function getProducts(
     const res = await fetch(
       `${getBackendUrl()}/api/v1/products${queryString ? `?${queryString}` : ""}`,
       {
-        ...(options?.noStore === false
-          ? { next: { revalidate: 10 } }
-          : { cache: "no-store" as const }),
+        ...catalogFetchCache(options),
         signal: AbortSignal.timeout(8000),
       },
     );
@@ -35,12 +55,10 @@ export async function getProducts(
   }
 }
 
-export async function getCatalogLabels(options?: { noStore?: boolean }) {
+export async function getCatalogLabels(options?: CatalogFetchOptions) {
   try {
     const res = await fetch(`${getBackendUrl()}/api/v1/products/labels`, {
-      ...(options?.noStore === false
-        ? { next: { revalidate: 10 } }
-        : { cache: "no-store" as const }),
+      ...catalogFetchCache(options),
       signal: AbortSignal.timeout(8000),
     });
 
@@ -53,27 +71,26 @@ export async function getCatalogLabels(options?: { noStore?: boolean }) {
 
 export async function getProductBySlug(
   slug: string,
-  options?: { noStore?: boolean },
+  options?: CatalogFetchOptions,
 ) {
   try {
     const res = await fetch(
       `${getBackendUrl()}/api/v1/products/${encodeURIComponent(slug)}`,
       {
-        ...(options?.noStore === false
-          ? { next: { revalidate: 10 } }
-          : { cache: "no-store" as const }),
+        ...catalogFetchCache(options),
         signal: AbortSignal.timeout(8000),
       },
     );
 
-    if (!res.ok) return { data: null };
+    if (res.status === 404) return { data: null, isError: false };
+    if (!res.ok) return { data: null, isError: true };
 
-    const allProducts = { data: await res.json() };
+    const allProducts = { data: await res.json(), isError: false };
     return allProducts;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("Ошибка загрузки товара:", message);
-    return { data: null };
+    return { data: null, isError: true };
   }
 }
 

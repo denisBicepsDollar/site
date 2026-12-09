@@ -1,3 +1,4 @@
+import {useState} from "react";
 import {Badge} from "@site/ui/badge";
 import {CardContent} from "@site/ui/card";
 import {Package} from "lucide-react";
@@ -47,10 +48,8 @@ export function OrderItemsCard({items, itemsTotal, deliveryPrice, orderTotal}) {
                                 key={item.id}
                                 className="flex items-center gap-3 py-3"
                             >
-                                <div
-                                    className="flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-[#F2F2F7] text-[#8E8E93] dark:bg-[#2C2C2E] dark:text-[#AEAEB2]">
-                                    <Package className="size-6"/>
-                                </div>
+                                <ItemImage key={item.previewImage ?? "empty"} src={item.previewImage} name={item.name}/>
+
 
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[13px] font-semibold text-[#1C1C1E] dark:text-white">
@@ -95,3 +94,16 @@ export function OrderItemsCard({items, itemsTotal, deliveryPrice, orderTotal}) {
     )
 }
 
+
+function ItemImage({src, name}: {src: string | null | undefined; name: string}) {
+    const [failed, setFailed] = useState(false);
+    return (
+        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-[#F2F2F7] text-[#8E8E93] dark:bg-[#2C2C2E] dark:text-[#AEAEB2]">
+            {src && !failed ? (
+                <img src={src} alt={name} className="size-full object-cover" onError={() => setFailed(true)}/>
+            ) : (
+                <Package aria-label="Нет фотографии" className="size-6"/>
+            )}
+        </div>
+    );
+}

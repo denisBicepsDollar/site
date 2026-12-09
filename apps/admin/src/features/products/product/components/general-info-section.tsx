@@ -7,6 +7,8 @@ import {SectionField} from "@/shared/ui/sections/section-field.tsx"
 
 import {CATEGORIES, MAX_NAME_LENGTH} from "../constants.ts"
 import {CategorySelect} from "../ui/category-select.tsx"
+import {ProductTypeFields} from "./product-type-fields.tsx"
+import {SubcategorySelect} from "../ui/subcategory-select.tsx"
 import {CharCounter} from "../ui/char-counter.tsx"
 import {MetaBadge, MetaField} from "../ui/meta.tsx"
 import {PriceInput} from "../ui/price-input.tsx"
@@ -35,8 +37,18 @@ export function GeneralInfoSection({
                                        categoryOptions = CATEGORIES,
                                        onCategoryChange,
                                        subcategory = "",
-                                       subcategoryOptions = [],
+                                       subcategoryOptions = {},
                                        onSubcategoryChange,
+                                       type,
+                                       typeOptions = {},
+                                       subtype,
+                                       subtypeCode,
+                                       catalogTypeLabel,
+                                       currentTypeLabel,
+                                       onTypeChange,
+                                       onSubtypeChange,
+                                       onSubtypeCodeChange,
+                                       onCatalogTypeLabelChange,
                                        basePrice,
                                        onBasePriceChange,
                                    }) {
@@ -91,26 +103,7 @@ export function GeneralInfoSection({
                     />
 
                     {onSubcategoryChange && (
-                        <div className="flex items-center gap-2">
-                            <Label htmlFor="product-subcategory" className="text-sm font-medium text-zinc-500">
-                                Подкатегория
-                            </Label>
-                            <Input
-                                id="product-subcategory"
-                                list="admin-subcategory-options"
-                                value={subcategory}
-                                placeholder={category || "Подкатегория"}
-                                onChange={(event) => onSubcategoryChange(event.target.value)}
-                                className="h-9 w-40 rounded-lg"
-                            />
-                            {subcategoryOptions.length > 0 && (
-                                <datalist id="admin-subcategory-options">
-                                    {subcategoryOptions.map((option) => (
-                                        <option key={option} value={option}/>
-                                    ))}
-                                </datalist>
-                            )}
-                        </div>
+                        <SubcategorySelect category={category} value={subcategory} onChange={onSubcategoryChange} options={subcategoryOptions}/>
                     )}
 
                     <PriceInput
@@ -121,6 +114,10 @@ export function GeneralInfoSection({
                         wrapperClassName="w-36"
                     />
                 </div>
+                <ProductTypeFields
+                    type={type} typeOptions={typeOptions} subtype={subtype} subtypeCode={subtypeCode} catalogTypeLabel={catalogTypeLabel} currentTypeLabel={currentTypeLabel}
+                    onTypeChange={onTypeChange} onSubtypeChange={onSubtypeChange} onSubtypeCodeChange={onSubtypeCodeChange} onCatalogTypeLabelChange={onCatalogTypeLabelChange}
+                />
             </CardContent>
         </SectionCard>
     )

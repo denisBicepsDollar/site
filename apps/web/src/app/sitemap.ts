@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { getCachedCatalogProducts } from "@/shared/api/server";
 import { getSiteUrl } from "@/shared/config";
 
+// ISR: sitemap обновляется раз в час и при on-demand инвалидации каталога.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const entries: MetadataRoute.Sitemap = [
@@ -15,9 +18,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/about`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${siteUrl}/contact`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
   ];
 
   const firstPage = await getCachedCatalogProducts({ page: "1" });
+  if (firstPage.isError) throw new Error("Catalog unavailable while generating sitemap");
   const counts = firstPage?.meta?.counts;
 
   const categories = Object.keys(counts?.categories ?? {});
@@ -75,10 +89,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const nextPage = await getCachedCatalogProducts({
       page: String(currentPage),
     });
-    if (nextPage?.isError) break;
+    if (nextPage?.isError) throw new Error("Catalog unavailable while generating sitemap");
     addProductsFromPage(nextPage?.data);
     hasMore = Boolean(nextPage?.meta?.hasMore);
   }
 
+  if (hasMore) throw new Error("Catalog exceeds the sitemap page limit");
   return entries;
 }

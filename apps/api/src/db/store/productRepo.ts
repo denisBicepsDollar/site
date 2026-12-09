@@ -7,6 +7,7 @@ import {
 } from "@drizzle/schema";
 import { and, desc, eq, gt, gte, inArray, lte, sql } from "drizzle-orm";
 import { buildProductSearchSql } from "./productSearch";
+import { activeProduct } from "./productVisibility";
 
 const formattedDates = {
   created_at: sql<string>`TO_CHAR(${productsInProducts.createdAt}, 'DD.MM.YYYY HH24:MI:SS')`,
@@ -42,29 +43,26 @@ export async function list(
 
   const hasVariantFilter = Object.keys(variantFilter).length > 0;
   const searchActive = Boolean(buildProductSearchSql(productsInProducts, search));
-  const hasRawWhere = Boolean(category || searchActive || subcategory || type);
 
   return await db.query.productsInProducts.findMany({
     where: {
       ...(hasVariantFilter && { productVariantsInProducts: variantFilter }),
-      ...(hasRawWhere && {
-        RAW: (p) => {
-          const conditions = [
-            category
-              ? sql`lower(btrim(${p.category})) = lower(btrim(${category}))`
-              : undefined,
-            searchActive ? buildProductSearchSql(p, search) : undefined,
-            subcategory
-              ? sql`lower(coalesce(nullif(btrim(${p.subcategory}), ''), nullif(btrim(${p.type}), ''))) = lower(btrim(${subcategory}))`
-              : undefined,
-            type
-              ? sql`lower(nullif(btrim(${p.type}), '')) = lower(btrim(${type}))`
-              : undefined,
-          ].filter(Boolean);
-
-          return conditions.length === 1 ? conditions[0]! : and(...conditions)!;
-        },
-      }),
+      RAW: (p) => {
+        const conditions = [
+          activeProduct(p),
+          category
+            ? sql`lower(btrim(${p.category})) = lower(btrim(${category}))`
+            : undefined,
+          searchActive ? buildProductSearchSql(p, search) : undefined,
+          subcategory
+            ? sql`lower(coalesce(nullif(btrim(${p.subcategory}), ''), nullif(btrim(${p.type}), ''))) = lower(btrim(${subcategory}))`
+            : undefined,
+          type
+            ? sql`lower(nullif(btrim(${p.type}), '')) = lower(btrim(${type}))`
+            : undefined,
+        ];
+        return and(...conditions)!;
+      },
     },
     limit,
     offset,
@@ -177,10 +175,12 @@ export async function getOneProduct(slugOrId: string) {
 
   const product = await db.query.productsInProducts.findFirst({
     where: {
-      RAW: (p) =>
+      RAW: (p) => and(
+        activeProduct(p),
         isUuid
           ? sql`(lower(btrim(${p.slug})) = lower(btrim(${normalized})) OR ${p.id} = ${normalized})`
           : sql`lower(btrim(${p.slug})) = lower(btrim(${normalized}))`,
+      )!,
     },
     with: {
       productVariantsInProducts: {
@@ -228,7 +228,7 @@ export async function getVariants(variantIds: string[]) {
       productsInProducts,
       eq(productVariantsInProducts.productId, productsInProducts.id),
     )
-    .where(inArray(productVariantsInProducts.id, validIds));
+    .where(and(activeProduct(), inArray(productVariantsInProducts.id, validIds)));
 
   const missingImageVariantIds = rows
     .filter((row) => !row.previewImage?.trim() && !row.productPreviewImage?.trim())

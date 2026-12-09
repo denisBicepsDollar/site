@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Header } from "@/widgets/header";
 import "./globals.css";
 import { Footer } from "@/widgets/footer";
+import { CookieBanner } from "@/widgets/cookie-banner";
 import { QueryProvider } from "./providers/query-providers";
 import { DEFAULT_OG_IMAGE, getSiteUrl, SITE_NAME } from "@/shared/config";
 
@@ -25,15 +26,16 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
-      <body className="min-h-screen overflow-x-clip flex flex-col bg-cream pt-24 md:pt-28">
+      <body className="min-h-screen overflow-x-clip flex flex-col bg-cream lg:pt-28">
         <QueryProvider>
           <Header />
-          <div className="flex-1 w-full pb-16 md:pb-24">
+          <div className="flex-1 w-full pt-6 pb-16 md:pb-24 lg:pt-0">
             <div className="mx-auto w-full max-w-[1400px] px-5 md:px-10">
               {children}
             </div>
           </div>
           <Footer />
+          <CookieBanner />
         </QueryProvider>
       </body>
     </html>

@@ -528,7 +528,7 @@ VALUES
 ON CONFLICT ("id") DO NOTHING;
 
 -- 7. Тестовые обращения из формы обратной связи
-INSERT INTO "messages"."contacts" ("id", "name", "email", "phone", "message", "created_at")
+INSERT INTO "messages"."messages" ("id", "name", "email", "phone", "message", "created_at")
 VALUES
     (
         1,
@@ -573,8 +573,8 @@ SELECT setval(
     true
 );
 SELECT setval(
-    pg_get_serial_sequence('messages.contacts', 'id'),
-    COALESCE((SELECT MAX("id") FROM "messages"."contacts"), 1),
+    pg_get_serial_sequence('messages.messages', 'id'),
+    COALESCE((SELECT MAX("id") FROM "messages"."messages"), 1),
     true
 );
 

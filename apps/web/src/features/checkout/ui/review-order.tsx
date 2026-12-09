@@ -43,7 +43,9 @@ export function ReviewOrder() {
   const deliveryMeta = useOrderStore((state) => state.deliveryMeta);
   const shippingAddress = useOrderStore((state) => state.shippingAddress);
   const agreeToTerms = useOrderStore((state) => state.agreeToTerms);
+  const agreeToPersonalData = useOrderStore((state) => state.agreeToPersonalData);
   const setAgreeToTerms = useOrderStore((state) => state.setAgreeToTerms);
+  const setAgreeToPersonalData = useOrderStore((state) => state.setAgreeToPersonalData);
   const cartItems = useCartStore((state) => state.cartItems);
 
   const summary = calculateOrderSummary({
@@ -56,8 +58,10 @@ export function ReviewOrder() {
     selectedShippingPath,
     selectedPaymentType,
     agreeToTerms,
+    agreeToPersonalData,
     isSubmitting,
     cartItems,
+    deliveryMeta,
   });
 
   const shippingResolution = resolveShippingLeaf(selectedShippingPath);
@@ -155,24 +159,53 @@ export function ReviewOrder() {
         )}
 
         <Card variant="subtle" density="compact">
-          <CardContent className="flex items-start gap-3">
-            <Checkbox
-              id="agreeTerms"
-              checked={agreeToTerms}
-              onCheckedChange={(checked) => setAgreeToTerms(checked === true)}
-            />
-            <Label
-              htmlFor="agreeTerms"
-              className="text-sm leading-relaxed cursor-pointer"
-            >
-              Я согласен с условиями обработки персональных данных и оформления
-              заказа
-            </Label>
+          <CardContent className="flex flex-col gap-2">
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="agreeTerms"
+                aria-labelledby="agreeTerms-text"
+                checked={agreeToTerms}
+                onCheckedChange={(checked) => setAgreeToTerms(checked === true)}
+                disabled={isSubmitting}
+                required
+              />
+              <span id="agreeTerms-text" className="text-sm leading-relaxed">
+                <Label htmlFor="agreeTerms" className="cursor-pointer">Я принимаю условия</Label>{" "}
+                <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-forest underline underline-offset-2 hover:text-clay">
+                  Пользовательского соглашения и Публичной оферты
+                </Link>{" "}
+                и ознакомлен с{" "}
+                <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-forest underline underline-offset-2 hover:text-clay">
+                  Политикой конфиденциальности
+                </Link>
+              </span>
+            </div>
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="agreePersonalData"
+                aria-labelledby="agreePersonalData-text"
+                checked={agreeToPersonalData}
+                onCheckedChange={(checked) => setAgreeToPersonalData(checked === true)}
+                disabled={isSubmitting}
+                required
+              />
+              <span id="agreePersonalData-text" className="text-sm leading-relaxed">
+                <Label htmlFor="agreePersonalData" className="cursor-pointer">Я даю</Label>{" "}
+                <Link href="/consent" target="_blank" rel="noopener noreferrer" className="font-medium text-forest underline underline-offset-2 hover:text-clay">
+                  Согласие на обработку персональных данных
+                </Link>
+              </span>
+            </div>
+            {(!agreeToTerms || !agreeToPersonalData) && (
+              <p className="pl-7 text-xs text-muted-foreground">
+                Поставьте обе отметки, чтобы подтвердить заказ. Документы откроются в новой вкладке.
+              </p>
+            )}
           </CardContent>
         </Card>
       </CardContent>
 
-      <CardFooter className="border-t justify-between gap-4">
+      <CardFooter className="border-t flex-wrap justify-between gap-4">
         <Button
           type="button"
           variant="outline"

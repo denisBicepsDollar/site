@@ -35,7 +35,9 @@ export function ShippingInformation() {
     (state) => state.selectedPaymentType,
   );
   const agreeToTerms = useOrderStore((state) => state.agreeToTerms);
+  const agreeToPersonalData = useOrderStore((state) => state.agreeToPersonalData);
   const isSubmitting = useOrderStore((state) => state.isSubmitting);
+  const deliveryMeta = useOrderStore((state) => state.deliveryMeta);
   const cartItems = useCartStore((state) => state.cartItems);
   const handleAddressChange = useOrderStore(
     (state) => state.handleAddressChange,
@@ -45,14 +47,17 @@ export function ShippingInformation() {
     shippingAddress,
     selectedShippingPath,
     cartItems,
+    deliveryMeta,
   });
   const isStepValid = validateOrderStep(1, {
     shippingAddress,
     selectedShippingPath,
     selectedPaymentType,
     agreeToTerms,
+    agreeToPersonalData,
     isSubmitting,
     cartItems,
+    deliveryMeta,
   });
 
   return (

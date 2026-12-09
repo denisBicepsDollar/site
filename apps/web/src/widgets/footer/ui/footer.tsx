@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, Leaf, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Leaf, Mail, MapPin } from "lucide-react";
 
 const SOCIAL_LINKS = [
   {
@@ -33,6 +33,12 @@ const CUSTOMER_LINKS = [
   { label: "Контакты", href: "/contact" },
 ];
 
+const LEGAL_LINKS = [
+  { label: "Пользовательское соглашение и Публичная оферта", href: "/terms" },
+  { label: "Политика конфиденциальности", href: "/privacy" },
+  { label: "Согласие на обработку персональных данных", href: "/consent" },
+];
+
 export function Footer() {
   return (
     <footer
@@ -50,8 +56,8 @@ export function Footer() {
             </span>
           </Link>
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-cream/65">
-            Цветочная лавка комнатных и садовых растений. Семейное дело с 2005
-            года — бережно выращиваем и остаёмся на связи после покупки.
+            Магазин комнатных и садовых растений, выращенных с душой. Делимся
+            опытом, любим своё дело и остаёмся на связи после покупки.
           </p>
           <div className="mt-7 flex gap-3">
             {SOCIAL_LINKS.map((s) => (
@@ -128,18 +134,6 @@ export function Footer() {
               <span>Пн–Вс 10:00–20:00 · заказы на сайте круглосуточно</span>
             </li>
             <li className="flex items-start gap-3">
-              <Phone
-                className="mt-0.5 size-4 shrink-0 text-clay"
-                strokeWidth={1.8}
-              />
-              <a
-                href="tel:+79192926324"
-                className="transition-colors hover:text-cream"
-              >
-                +7 (919) 292-63-24
-              </a>
-            </li>
-            <li className="flex items-start gap-3">
               <Mail
                 className="mt-0.5 size-4 shrink-0 text-clay"
                 strokeWidth={1.8}
@@ -156,8 +150,20 @@ export function Footer() {
       </div>
 
       <div className="border-t border-cream/10">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-5 py-6 text-[12px] text-cream/50 md:px-10">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-5 py-6 text-[12px] text-cream/50 md:flex-row md:flex-wrap md:items-center md:justify-between md:px-10">
           <p>© 2026 Цветочная лавка «Зеленые усы»</p>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {LEGAL_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="underline-offset-4 transition-colors hover:text-cream hover:underline"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <p>г. Новозыбков · Почта России и СДЭК</p>
         </div>
       </div>

@@ -6,7 +6,6 @@ import {
   CreditCard,
   MapPin,
   Package,
-  Printer,
   Truck,
 } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
@@ -20,7 +19,7 @@ import {
 } from "@/shared/ui/card";
 import { Separator } from "@/shared/ui/separator";
 import { cn } from "@/siteplane/system/utils/cn";
-import type { CreatedOrderRecord } from "@/entities/order";
+import { getOrderDeliveryTitle, type CreatedOrderRecord } from "@/entities/order";
 
 const DEFAULT_IMAGE = "/default-image.png";
 
@@ -48,16 +47,7 @@ interface OrderSummaryProps {
 
 export function OrderSummary({ order, className }: OrderSummaryProps) {
   const items = order.items ?? [];
-  const deliveryTitle =
-    order.deliveryMethod === "pickup"
-      ? "Самовывоз"
-      : order.pochtaTariffName ||
-        order.cdekTariffName ||
-        (order.deliveryCompany === "cdek"
-          ? "СДЭК"
-          : order.deliveryCompany === "russian_post"
-            ? "Почта России"
-            : "Доставка");
+  const deliveryTitle = getOrderDeliveryTitle(order);
 
   return (
     <section className={cn("py-4 md:py-8", className)}>
@@ -231,19 +221,6 @@ export function OrderSummary({ order, className }: OrderSummaryProps) {
               </CardContent>
             </Card>
 
-            <Card density="compact">
-              <CardContent>
-                <Button
-                  type="button"
-                  className="w-full gap-2"
-                  variant="ghost"
-                  onClick={() => window.print()}
-                >
-                  <Printer className="size-4" aria-hidden="true" />
-                  Распечатать заказ
-                </Button>
-              </CardContent>
-            </Card>
           </div>
         </div>
 

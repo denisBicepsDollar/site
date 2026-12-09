@@ -33,6 +33,8 @@ interface StoredProduct {
   description: string | null;
   category: string;
   subcategory: string;
+  type?: string | null;
+  subtype?: string | null;
   status: string;
   price: string;
   sku: string;
@@ -70,6 +72,7 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
   const origFindFirst = db.query.productsInProducts.findFirst.bind(db.query.productsInProducts);
 
   let store: StoredProduct[] = [];
+  const typeLabels = new Map<string, string>();
 
   function resetStore() {
     store = [
@@ -125,6 +128,7 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     const nextUuid = () => `cccc0000-0000-4000-8000-${String(seq++).padStart(12, "0")}`;
 
     const tx = {
+      async execute() { return {rows: []}; },
       select() {
         return {
           from(table: unknown) {
@@ -177,6 +181,8 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
                 description: payload.description ?? null,
                 category: payload.category,
                 subcategory: payload.subcategory,
+                type: payload.type ?? null,
+                subtype: payload.subtype ?? null,
                 status: payload.status ?? "draft",
                 price: String(payload.price ?? 0),
                 sku: payload.sku ?? "PLANT-TEST",
@@ -189,6 +195,16 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
               store.push(created);
               return {
                 returning: () => Promise.resolve([created]),
+              };
+            }
+            if (table === schema.catalogLabelsInProducts) {
+              return {
+                onConflictDoUpdate(options: {set: {labelRu: string}}) {
+                  assert.equal(payload.kind, "type");
+                  assert.deepEqual((options as any).target, [schema.catalogLabelsInProducts.kind, schema.catalogLabelsInProducts.slug]);
+                  typeLabels.set(payload.slug, options.set.labelRu);
+                  return Promise.resolve();
+                },
               };
             }
             if (table === schema.productVariantsInProducts) {
@@ -290,7 +306,10 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     };
 
     (db as any).select = () => ({
-      from() {
+      from(table: unknown) {
+        if (table === schema.catalogLabelsInProducts) {
+          return {orderBy: () => Promise.resolve(Array.from(typeLabels, ([slug, labelRu]) => ({kind: "type", slug, labelRu, pageTitleRu: null, sortOrder: 0})))};
+        }
         return {
           where() {
             return Promise.resolve([{ total: store.length }]);
@@ -388,6 +407,83 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     assert.match(logoutRes.headers.get("cache-control") ?? "", /no-store/i);
   });
 
+  it("stores catalog category slugs and selected indoor subcategories on creation", async () => {
+    for (const subcategory of ["fooliage", "flowering", "tropical-plants"]) {
+      resetStore();
+      (db.query.productsInProducts as any).findFirst = async () => store[store.length - 1] ?? null;
+      const response = await fetch(`${baseUrl}/api/v1/admin/products`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json", Cookie: authCookie},
+        body: JSON.stringify({name: "Тест", category: "indoor", subcategory, type: "monstera", subtypeCode: "leaf", price: 100, variants: []}),
+      });
+      assert.equal(response.status, 201);
+      const result = await response.json() as {data: StoredProduct};
+      assert.equal(result.data.category, "indoor");
+      assert.equal(result.data.subcategory, subcategory);
+      assert.equal(store[store.length - 1].subcategory, subcategory);
+    }
+    (db.query.productsInProducts as any).findFirst = async () => store[0] ?? null;
+  });
+
+  it("creates and updates type, subtype and shared catalog label separately", async () => {
+    resetStore();
+    typeLabels.clear();
+    (db.query.productsInProducts as any).findFirst = async () => store[store.length - 1] ?? null;
+    const create = await fetch(`${baseUrl}/api/v1/admin/products`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", Cookie: authCookie},
+      body: JSON.stringify({name: "Монстера", category: "indoor", subcategory: "fooliage", type: " MONSTERA ", subtypeCode: "leaf", subtype: " Листовая ", catalogTypeLabel: " Монстеры ", price: 100, variants: []}),
+    });
+    assert.equal(create.status, 201);
+    const created = await create.json() as {data: StoredProduct};
+    assert.equal(created.data.type, "monstera");
+    assert.equal(created.data.subtype, "Листовая");
+    assert.equal(typeLabels.get("monstera"), "Монстеры");
+    const labels = await fetch(`${baseUrl}/api/v1/products/labels`);
+    assert.equal(((await labels.json()) as any).types.monstera, "Монстеры");
+
+    (db.query.productsInProducts as any).findFirst = async () => store[0] ?? null;
+    const update = await fetch(`${baseUrl}/api/v1/admin/products/${UUID_1}`, {
+      method: "PATCH",
+      headers: {"Content-Type": "application/json", Cookie: authCookie},
+      body: JSON.stringify({name: "Монстера", category: "indoor", type: "monstera", subtype: "Крупнолистная", catalogTypeLabel: "Монстера", price: 100, variants: []}),
+    });
+    assert.equal(update.status, 200);
+    assert.equal(store[0]?.type, "monstera");
+    assert.equal(store[0]?.subtype, "Крупнолистная");
+    assert.equal(typeLabels.get("monstera"), "Монстера");
+
+    const preserve = await fetch(`${baseUrl}/api/v1/admin/products/${UUID_1}`, {
+      method: "PATCH",
+      headers: {"Content-Type": "application/json", Cookie: authCookie},
+      body: JSON.stringify({name: "Монстера", category: "indoor", price: 100, variants: []}),
+    });
+    assert.equal(preserve.status, 200);
+    assert.equal(store[0]?.type, "monstera");
+    assert.equal(store[0]?.subtype, "Крупнолистная");
+    assert.equal(typeLabels.get("monstera"), "Монстера");
+
+    const clear = await fetch(`${baseUrl}/api/v1/admin/products/${UUID_1}`, {
+      method: "PATCH",
+      headers: {"Content-Type": "application/json", Cookie: authCookie},
+      body: JSON.stringify({name: "Монстера", category: "indoor", type: "", subtype: "", price: 100, variants: []}),
+    });
+    assert.equal(clear.status, 200);
+    assert.equal(store[0]?.type, null);
+    assert.equal(store[0]?.subtype, null);
+    assert.equal(typeLabels.get("monstera"), "Монстера");
+  });
+
+  it("rejects invalid type and subtype inputs before saving a product", async () => {
+    resetStore();
+    const base = {name: "Тест", category: "indoor", price: 100, variants: []};
+    for (const fields of [{type: "монстера"}, {type: "123"}, {subtype: "latin"}, {type: "monstera", catalogTypeLabel: "Latin"}, {catalogTypeLabel: "Монстера"}]) {
+      const response = await fetch(`${baseUrl}/api/v1/admin/products`, {method: "POST", headers: {"Content-Type": "application/json", Cookie: authCookie}, body: JSON.stringify({...base, ...fields})});
+      assert.equal(response.status, 400);
+      assert.equal(store.length, 2);
+    }
+  });
+
   it("supports admin product CRUD, validation, slug generation, and bulk actions", async () => {
     resetStore();
 
@@ -428,6 +524,8 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
       headers: { "Content-Type": "application/json", Cookie: authCookie },
       body: JSON.stringify({
         name: "Фикус Бенджамина",
+        type: "ficus",
+        subtypeCode: "benjamina",
         category: "Комнатные",
         status: "active",
         price: 2400,
@@ -437,7 +535,8 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     });
     assert.equal(createRes.status, 201);
     const createdBody = await createRes.json() as { data: StoredProduct };
-    assert.equal(createdBody.data.slug, "fikus-bendzhamina");
+    assert.equal(createdBody.data.sku, "FIC-BEN-001");
+    assert.equal(createdBody.data.slug, "fikus-bendzhamina-fic-ben-001");
 
     (db.query.productsInProducts as any).findFirst = async () => store[0] ?? null;
     const patchRes = await fetch(`${baseUrl}/api/v1/admin/products/${UUID_1}`, {
@@ -506,6 +605,8 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
       headers: { "Content-Type": "application/json", Cookie: authCookie },
       body: JSON.stringify({
         name: "Спатифиллум",
+        type: "spathiphyllum",
+        subtypeCode: "flowering",
         category: "Комнатные",
         subcategory: "Цветущие",
         status: "active",
@@ -609,13 +710,18 @@ describe("Admin Auth & Products API & Admin Mocks", () => {
     assert.equal(msgBody.data[0]?.name, "Елена");
   });
 
-  it("hides Messages and Settings from the admin sidebar navigation config", async () => {
+  it("exposes Messages in the admin sidebar navigation config and keeps Settings hidden", async () => {
     const navPath = join(rootDir, "apps/admin/src/widgets/sidebar/config/navigation.ts");
     const {dashboardNavigation} = await import(navPath) as {
       dashboardNavigation: Array<{to: string; label: string}>;
     };
     const paths = dashboardNavigation.map((item) => item.to);
-    assert.deepEqual(paths, ["/dashboard/products", "/dashboard/orders"]);
+    assert.deepEqual(paths, [
+      "/dashboard/products",
+      "/dashboard/orders",
+      "/dashboard/messages",
+    ]);
+    assert.ok(!paths.some((path) => path.startsWith("/dashboard/settings")));
   });
 
   it("comments out notifications, restores UI button CSS layers, and isolates AccessControl state across routes", () => {

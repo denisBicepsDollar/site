@@ -1,118 +1,114 @@
 services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    volumes:
+      # Preserve the existing installation's database directory; never seed production.
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [app-net]
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      SERVICE_NAME: api
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CONNECTION_STRING: ${CONNECTION_STRING:?Set CONNECTION_STRING in .env}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      POCHTA_FROM_INDEX: ${POCHTA_FROM_INDEX:-243020}
+    volumes:
+      - product_images:/app/apps/api/uploads/admin-products
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ping').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks: [app-net]
+
+  # Run explicitly after a backup: docker compose --profile tools run --rm migrate
+  migrate:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      CONNECTION_STRING: ${CONNECTION_STRING:?Set CONNECTION_STRING in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [app-net]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://zelenyeusy.ru}
+        NEXT_PUBLIC_DADATA_TOKEN: ${NEXT_PUBLIC_DADATA_TOKEN:-}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      BACKEND_URL: http://api:3000
+      SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://zelenyeusy.ru}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks: [app-net]
 
   nginx:
-    image: nginx:alpine
-    container_name: nginx
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/certs:/etc/letsencrypt:ro
-      - ./nginx/www:/var/www/certbot:ro
-      - ./shop:/var/www/shop
-      - ./nginx/.htpasswd:/etc/nginx/.htpasswd:ro
-      - ./back/frontend/dist:/var/www/admin:ro
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/certs:/etc/letsencrypt:ro
+      - ./infra/nginx/www:/var/www/certbot:ro
     depends_on:
       api:
         condition: service_healthy
-    networks:
-      - app-net
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "20m"
-        max-file: "3"
-    healthcheck:
-      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "--no-check-certificate", "https://localhost/ping" ]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_period: 10s
-
-  api:
-    build:
-      context: ./back/server
-      dockerfile: Dockerfile
-    container_name: api
-    restart: unless-stopped
-    environment:
-      NODE_ENV: ${NODE_ENV}
-      SERVICE_NAME: api
-      LOG_LEVEL: info
-      CONNECTION_STRING: postgres://${POSTGRES_USER:?USER is required}:${POSTGRES_PASSWORD:?PASSWORD is required}@db:5432/${POSTGRES_DB:?DB is required}
-      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
-    volumes:
-      - ./shop:/app/shop
-      - ./storage:/app/src/storage
-    depends_on:
-      db:
+      web:
         condition: service_healthy
-    networks:
-      - app-net
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:3000/health/ping" ]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_period: 40s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  db:
-    image: postgres:15-alpine
-    container_name: db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    volumes:
-      - ./pgdata:/var/lib/postgresql/data
-      - ./db-init:/docker-entrypoint-initdb.d
-    networks:
-      - app-net
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+    networks: [app-net]
 
   certbot:
     image: certbot/certbot:latest
-    container_name: certbot
+    profiles: [tools]
     volumes:
-      - ./nginx/certs:/etc/letsencrypt
-      - ./nginx/www:/var/www/certbot
-    networks:
-      - app-net
-    entrypoint: |
-      /bin/sh -c '
-      trap exit TERM;
-      while :; do
-        certbot renew --webroot -w /var/www/certbot;
-        sleep 12h & wait $${!};
-      done;
-      '
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+      - ./infra/nginx/certs:/etc/letsencrypt
+      - ./infra/nginx/www:/var/www/certbot
+    networks: [app-net]
+
 networks:
   app-net:
     driver: bridge
 
 volumes:
-  grafana_data:
-  loki_data:
-  promtail_positions:
+  product_images:

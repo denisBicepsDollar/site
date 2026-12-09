@@ -46,7 +46,7 @@ export function EntityHeader({
         <>
             <header
                 className={cn(
-                    "flex w-full flex-col gap-3 border-b bg-white/90 p-4 backdrop-blur-2xl dark:border-white/[0.08] dark:bg-[#1C1C1E]/90 sm:flex-row sm:items-center sm:justify-between sm:px-5",
+                    "flex w-full flex-col gap-3 border-b bg-white/90 p-4 pt-18 backdrop-blur-2xl md:pt-4 dark:border-white/[0.08] dark:bg-[#1C1C1E]/90 sm:flex-row sm:items-center sm:justify-between sm:px-5",
                     className,
                 )}
             >

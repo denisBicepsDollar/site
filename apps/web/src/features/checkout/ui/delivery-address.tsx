@@ -6,10 +6,9 @@ import "react-dadata/dist/react-dadata.css";
 import "./delivery-address.css";
 import { useOrderStore } from "@/entities/order";
 import { Field, FieldLabel } from "@/shared/ui/field";
+import { Input } from "@/shared/ui/input";
 
-const DADATA_TOKEN =
-  process.env.NEXT_PUBLIC_DADATA_TOKEN ??
-  "1c7e7688522344e4a329ef6d21221a321e230ff1";
+const DADATA_TOKEN = process.env.NEXT_PUBLIC_DADATA_TOKEN || "";
 
 export function DeliveryAddress() {
   const suggestionsRef = useRef<AddressSuggestions | null>(null);
@@ -20,7 +19,7 @@ export function DeliveryAddress() {
   const lastSyncedAddressRef = useRef(shippingAddress.fullAddress);
   const [touched, setTouched] = useState(false);
 
-  // Sync input only when address changed externally (e.g. RussianPost stub or order reset)
+  // Sync input only when address changed externally (e.g. order reset).
   useEffect(() => {
     if (shippingAddress.fullAddress === lastSyncedAddressRef.current) {
       return;
@@ -45,7 +44,22 @@ export function DeliveryAddress() {
         className="sp-dadata-field"
         data-invalid={showAddressError ? "true" : undefined}
       >
-        <AddressSuggestions
+        {!DADATA_TOKEN ? (
+          <Input
+            id="address"
+            name="address"
+            required
+            autoComplete="street-address"
+            placeholder="Например: г Москва, ул Тверская, д 1"
+            aria-invalid={showAddressError || undefined}
+            value={shippingAddress.fullAddress}
+            onBlur={() => setTouched(true)}
+            onChange={(event) => {
+              handleAddressChange("fullAddress", event.currentTarget.value);
+              handleAddressChange("postalCode", "");
+            }}
+          />
+        ) : <AddressSuggestions
           ref={suggestionsRef}
           token={DADATA_TOKEN}
           defaultQuery={shippingAddress.fullAddress}
@@ -61,6 +75,7 @@ export function DeliveryAddress() {
               const nextValue = event.currentTarget.value;
               lastSyncedAddressRef.current = nextValue;
               handleAddressChange("fullAddress", nextValue);
+              handleAddressChange("postalCode", "");
             },
           }}
           onChange={(suggestion) => {
@@ -79,8 +94,22 @@ export function DeliveryAddress() {
               handleAddressChange("postalCode", suggestion.data.postal_code);
             }
           }}
-        />
+        />}
       </div>
+
+      <Field className="mt-3">
+        <FieldLabel htmlFor="delivery-postal-code">Почтовый индекс</FieldLabel>
+        <Input
+          id="delivery-postal-code"
+          name="postalCode"
+          autoComplete="postal-code"
+          inputMode="numeric"
+          maxLength={6}
+          placeholder="Например: 123456"
+          value={shippingAddress.postalCode}
+          onChange={(event) => handleAddressChange("postalCode", event.currentTarget.value.replace(/\D/g, "").slice(0, 6))}
+        />
+      </Field>
 
       {showAddressError && (
         <p className="text-xs text-[var(--sp-rw-fg-destructive)]">

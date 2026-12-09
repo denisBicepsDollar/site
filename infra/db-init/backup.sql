@@ -10,7 +10,17 @@ CREATE SCHEMA IF NOT EXISTS "orders";
 CREATE SCHEMA IF NOT EXISTS "products";
 CREATE SCHEMA IF NOT EXISTS "users";
 
-CREATE TABLE IF NOT EXISTS "messages"."contacts" (
+-- Совместимость со старыми базами: раньше обращения лежали в messages.contacts.
+DO $$
+BEGIN
+    IF to_regclass('"messages"."contacts"') IS NOT NULL
+        AND to_regclass('"messages"."messages"') IS NULL THEN
+        ALTER TABLE "messages"."contacts" RENAME TO "messages";
+    END IF;
+END
+$$;
+
+CREATE TABLE IF NOT EXISTS "messages"."messages" (
     "id" serial PRIMARY KEY,
     "name" text,
     "email" text,
@@ -18,6 +28,7 @@ CREATE TABLE IF NOT EXISTS "messages"."contacts" (
     "message" text NOT NULL,
     "created_at" timestamp with time zone DEFAULT now()
 );
+
 
 CREATE TABLE IF NOT EXISTS "orders"."orders" (
     "id" serial PRIMARY KEY,
@@ -53,8 +64,9 @@ CREATE TABLE IF NOT EXISTS "orders"."order_items" (
 CREATE TABLE IF NOT EXISTS "products"."products" (
     "name" text NOT NULL,
     "description" text,
-    "subcategory" text NOT NULL,
+    "subcategory" text,
     "subtype" text,
+    "subtype_code" text,
     "tags" text[] DEFAULT '{}'::text[],
     "created_at" timestamp with time zone DEFAULT now(),
     "preview_image" text,
@@ -72,6 +84,9 @@ CREATE TABLE IF NOT EXISTS "products"."products" (
     "priority" integer DEFAULT 0 NOT NULL,
     CONSTRAINT "products_slug_key" UNIQUE ("slug")
 );
+
+-- Existing databases may still have the old NOT NULL constraint.
+ALTER TABLE "products"."products" ALTER COLUMN "subcategory" DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS "products"."product_variants" (
     "price" numeric(10, 2) DEFAULT '0' NOT NULL,
@@ -103,6 +118,12 @@ CREATE TABLE IF NOT EXISTS "products"."catalog_labels" (
     "created_at" timestamp with time zone DEFAULT now(),
     CONSTRAINT "catalog_labels_kind_slug_key" UNIQUE ("kind", "slug")
 );
+
+INSERT INTO "products"."catalog_labels" ("kind", "slug", "label_ru") VALUES
+    ('subcategory', 'foliage', 'Декоративно-лиственные'),
+    ('subcategory', 'fooliage', 'Декоративно-лиственные'),
+    ('subcategory', 'flowering', 'Цветущие')
+ON CONFLICT ("kind", "slug") DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS "users"."users" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),

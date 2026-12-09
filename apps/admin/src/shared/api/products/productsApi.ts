@@ -16,6 +16,8 @@ interface RawAdminProduct {
     category?: string | null;
     subcategory?: string | null;
     type?: string | null;
+    subtype?: string | null;
+    subtypeCode?: string | null;
     shortDescription?: string | null;
     description?: string | null;
     careInstructions?: string | null;
@@ -59,6 +61,8 @@ export interface AdminProduct {
     category: string;
     subcategory: string;
     type: string;
+    subtype: string;
+    subtypeCode: string;
     shortDescription: string;
     description: string;
     note: string;
@@ -135,6 +139,8 @@ function mapProduct(product: RawAdminProduct): AdminProduct {
         category: product.category?.trim() ?? "",
         subcategory: product.subcategory?.trim() ?? "",
         type: product.type?.trim() ?? "",
+        subtype: product.subtype?.trim() ?? "",
+        subtypeCode: product.subtypeCode?.trim() ?? "",
         shortDescription: product.shortDescription?.trim() ?? "",
         description: product.description ?? "",
         note: product.careInstructions ?? "",
@@ -161,6 +167,11 @@ async function list(query: ProductsQuery): Promise<ProductsPage> {
         },
     });
     return {...response.data, data: response.data.data.map(mapProduct)};
+}
+
+async function getTypeOptions(): Promise<string[]> {
+    const response = await productsClient.get<{data: string[]}>("/type-options");
+    return Array.isArray(response.data?.data) ? response.data.data : [];
 }
 
 async function getById(id: string): Promise<AdminProduct> {
@@ -212,6 +223,7 @@ async function getCatalogLabels(): Promise<CatalogLabelsMap> {
 export const productsApi = {
     list,
     getById,
+    getTypeOptions,
     create,
     update,
     remove,

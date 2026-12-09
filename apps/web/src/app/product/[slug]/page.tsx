@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { ProductScreen } from "@/pages-flat/product";
-import { getCategoryLabel, getSubcategoryLabel } from "@/entities/product";
+import { getProductBreadcrumbs, ProductScreen } from "@/pages-flat/product";
+import { sortVariants } from "@/entities/product/lib/sort-variants";
 import {
   getCachedCatalogLabels,
   getCachedCatalogProducts,
   getCachedProductBySlug,
 } from "@/shared/api/server";
 import { DEFAULT_OG_IMAGE, getSiteUrl, SITE_NAME } from "@/shared/config";
+
+// ISR: карточка товара ревалидируется по времени и по тегу "catalog".
+export const revalidate = 60;
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -28,10 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { data: product, isError } = await getCachedProductBySlug(decodedSlug);
 
   if (isError) {
-    return {
-      title: `Товар | ${SITE_NAME}`,
-      robots: { index: false, follow: true },
-    };
+    throw new Error("Product service unavailable");
   }
 
   if (!isError && !product) {
@@ -74,28 +73,13 @@ async function ProductLoader({ params }: PageProps) {
 
   const { data: product, isError } = await getCachedProductBySlug(decodedSlug);
 
-  if (!isError && !product) {
-    notFound();
-  }
+  if (isError) throw new Error("Product service unavailable");
+  if (!product) notFound();
 
-  if (!product) {
-    return (
-      <ProductScreen
-        key={decodedSlug}
-        product={null}
-        products={[]}
-        labels={{}}
-        isError={isError}
-      />
-    );
-  }
-
-  const [{ data: categoryProducts, meta }, fallbackLabels] = await Promise.all([
-    getCachedCatalogProducts(
-      product.category
-        ? { category: product.category, page: "1" }
-        : { page: "1" },
-    ),
+  const [{ data: relatedProducts, meta }, fallbackLabels] = await Promise.all([
+    product.type?.trim()
+      ? getCachedCatalogProducts({ type: product.type.trim(), page: "1" })
+      : Promise.resolve({ data: [], meta: undefined }),
     getCachedCatalogLabels(),
   ]);
 
@@ -108,36 +92,14 @@ async function ProductLoader({ params }: PageProps) {
     ? rawImage
     : `${siteUrl}${rawImage.startsWith("/") ? rawImage : `/${rawImage}`}`;
   const variants = Array.isArray(product.variants) ? product.variants : [];
-  const inStockVariants = variants.filter((v: any) => Number(v?.stock ?? 0) > 0);
-  const hasStock = inStockVariants.length > 0;
-  const priceCandidates = (inStockVariants.length > 0 ? inStockVariants : variants)
-    .map((v: any) => Number(v?.price))
-    .filter((p: number) => Number.isFinite(p) && p > 0);
-  const effectivePrice =
-    priceCandidates.length > 0
-      ? Math.min(...priceCandidates)
-      : Number(product.price ?? 0);
+  const defaultVariant = sortVariants(variants)[0];
+  const hasStock = Boolean(defaultVariant?.id) && Number(defaultVariant?.stock) > 0;
+  const effectivePrice = Number(defaultVariant?.price ?? product.price ?? 0);
 
-  const breadcrumbItems: Array<{ name: string; item: string }> = [
-    { name: "Главная", item: `${siteUrl}/` },
-    { name: "Каталог", item: `${siteUrl}/products` },
-  ];
-  if (product.category) {
-    breadcrumbItems.push({
-      name: getCategoryLabel(product.category, labels),
-      item: `${siteUrl}/products/${encodeURIComponent(product.category)}`,
-    });
-  }
-  if (product.category && product.subcategory) {
-    breadcrumbItems.push({
-      name: getSubcategoryLabel(product.subcategory, labels),
-      item: `${siteUrl}/products/${encodeURIComponent(product.category)}/${encodeURIComponent(product.subcategory)}`,
-    });
-  }
-  breadcrumbItems.push({
-    name: product.name,
-    item: productUrl,
-  });
+  const breadcrumbItems = getProductBreadcrumbs(product, labels).map((crumb) => ({
+    name: crumb.label,
+    item: `${siteUrl}${crumb.href ?? `/product/${encodeURIComponent(product.slug || decodedSlug)}`}`,
+  }));
 
   const jsonLd = [
     {
@@ -161,7 +123,7 @@ async function ProductLoader({ params }: PageProps) {
       image: imageUrl,
       sku: product.sku || undefined,
       url: productUrl,
-      offers: {
+      ...(Number.isFinite(effectivePrice) && effectivePrice > 0 ? { offers: {
         "@type": "Offer",
         url: productUrl,
         priceCurrency: "RUB",
@@ -169,7 +131,7 @@ async function ProductLoader({ params }: PageProps) {
         availability: hasStock
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
-      },
+      } } : {}),
     },
   ];
 
@@ -178,23 +140,19 @@ async function ProductLoader({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(jsonLd).replace(/</g, "\u003c"),
         }}
       />
       <ProductScreen
         key={product.id ?? decodedSlug}
         product={product}
-        products={categoryProducts ?? []}
+        products={relatedProducts ?? []}
         labels={labels}
       />
     </>
   );
 }
 
-export default function ProductPage(props: PageProps) {
-  return (
-    <Suspense fallback={<div className="min-h-screen" />}>
-      <ProductLoader {...props} />
-    </Suspense>
-  );
+export default async function ProductPage(props: PageProps) {
+  return await ProductLoader(props);
 }
