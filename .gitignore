@@ -94,3 +94,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /uploads/admin-products/
+
+# Production TLS certificates and ACME challenges
+infra/nginx/certs/
+infra/nginx/www/

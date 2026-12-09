@@ -1,4 +1,5 @@
+# CI uses the same HTTP-only proxy as local smoke tests, not production TLS.
 services:
   nginx:
     volumes:
-      - ./nginx/nginx.ci.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/nginx.ci.conf:/etc/nginx/nginx.conf:ro

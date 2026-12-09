@@ -1,3 +1,4 @@
+import { forwardedClient } from "@/shared/api/forwarded-client";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
     const backendUrl = process.env.BACKEND_URL || "http://localhost:3000";
     const res = await fetch(`${backendUrl}/api/v1/contacts`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...forwardedClient(request) },
       body: JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(10000),

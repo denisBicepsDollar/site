@@ -15,7 +15,12 @@ export async function healthCheck() {
     status: "ok",
     timestamp: new Date().toISOString(),
   };
-  const dbHealth = await Promise.all([healthRepo.dbHealth()]);
+  let dbHealth: string;
+  try {
+    dbHealth = await healthRepo.dbHealth();
+  } catch {
+    dbHealth = "error";
+  }
 
   if (dbHealth === "error") {
     healthStatus.status = "degraded";

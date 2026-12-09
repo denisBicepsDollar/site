@@ -23,7 +23,9 @@ BACKEND_URL=http://localhost:3000   # по умолчанию http://localhost:3
 |---|---|
 | `BACKEND_URL` | адрес API для server-side запросов |
 | `NEXT_PUBLIC_SITE_URL` / `SITE_URL` | базовый URL сайта (по умолчанию https://zelenyeusy.ru) |
-| `NEXT_PUBLIC_DADATA_TOKEN` | токен DaData для подсказок адреса |
+| `NEXT_PUBLIC_DADATA_TOKEN` | публичный токен DaData для подсказок адреса; при отсутствии — ручной ввод |
+
+`NEXT_PUBLIC_*` встраиваются в клиент при сборке; после изменения нужна пересборка. Production Docker и маршрутизация описаны в корневом README.
 
 ## Структура
 
