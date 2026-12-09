@@ -9,6 +9,9 @@ import {
 } from "@/shared/api/server";
 import { DEFAULT_OG_IMAGE, getSiteUrl, SITE_NAME } from "@/shared/config";
 
+// ISR: карточка товара ревалидируется по времени и по тегу "catalog".
+export const revalidate = 60;
+
 type PageProps = {
   params: Promise<{ slug: string }>;
 };

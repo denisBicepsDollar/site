@@ -12,7 +12,7 @@ export type { HeroData, HeroFeaturedProduct };
 
 export async function getCachedCatalogLabels(): Promise<CatalogLabels> {
   try {
-    return await getCatalogLabels({ noStore: true });
+    return await getCatalogLabels();
   } catch {
     return {};
   }
@@ -25,15 +25,12 @@ export async function getCachedCatalogProducts(filters: {
   page?: string;
 }): Promise<ProductsApiResponse> {
   try {
-    return await getProducts(
-      {
-        ...(filters.category ? { category: filters.category } : {}),
-        ...(filters.subcategory ? { subcategory: filters.subcategory } : {}),
-        ...(filters.type ? { type: filters.type } : {}),
-        page: filters.page ?? "1",
-      },
-      { noStore: true },
-    );
+    return await getProducts({
+      ...(filters.category ? { category: filters.category } : {}),
+      ...(filters.subcategory ? { subcategory: filters.subcategory } : {}),
+      ...(filters.type ? { type: filters.type } : {}),
+      page: filters.page ?? "1",
+    });
   } catch {
     return { data: [], meta: {}, isError: true };
   }
@@ -44,7 +41,7 @@ export async function getCachedProductBySlug(slug: string): Promise<{
   isError: boolean;
 }> {
   try {
-    const result = await getProductBySlug(slug, { noStore: true });
+    const result = await getProductBySlug(slug);
     return {
       data: result?.data ?? null,
       isError: result?.isError ?? false,
@@ -56,7 +53,7 @@ export async function getCachedProductBySlug(slug: string): Promise<{
 
 export async function getCachedHeroData(): Promise<HeroData> {
   try {
-    const body = await getProducts({ sort: "sales" }, { noStore: true });
+    const body = await getProducts({ sort: "sales" });
     if (body && !body.isError) {
       return extractHeroDataFromResponse(body);
     }
@@ -91,8 +88,5 @@ export async function fetchCatalogPageData(
     });
   }
 
-  return await getProducts(
-    { ...initialFilters, page: "1" },
-    { noStore: true },
-  );
+  return await getProducts({ ...initialFilters, page: "1" }, { noStore: true });
 }

@@ -4,7 +4,8 @@ import { Marquee } from "@/widgets/marquee";
 import { FeaturedProd } from "@/widgets/featured-products";
 import { Faq } from "@/widgets/faq";
 
-export const dynamic = "force-dynamic";
+// ISR: регенерация главной в фоне; мгновенная инвалидация — через revalidateTag("catalog").
+export const revalidate = 60;
 
 export const metadata = pageMetadata({
   title: "Каталог комнатных и садовых растений — Зеленые усы",
