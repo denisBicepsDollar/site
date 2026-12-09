@@ -2,8 +2,9 @@ import type { MetadataRoute } from "next";
 import { getCachedCatalogProducts } from "@/shared/api/server";
 import { getSiteUrl } from "@/shared/config";
 
-// ISR: sitemap обновляется раз в час и при on-demand инвалидации каталога.
-export const revalidate = 3600;
+// Sitemap зависит от живого каталога (API). Во время docker build API недоступен,
+// поэтому оставляем динамическую генерацию на запросе.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();

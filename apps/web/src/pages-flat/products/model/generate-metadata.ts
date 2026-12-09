@@ -74,7 +74,9 @@ export async function buildCatalogMetadata({
     }),
   ]);
 
-  if (routeData.isError) throw new Error("Catalog service unavailable");
+  if (routeData.isError && process.env.NEXT_PHASE !== "phase-production-build") {
+    throw new Error("Catalog service unavailable");
+  }
 
   if (
     decodedCategory &&

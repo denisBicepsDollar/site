@@ -1,15 +1,9 @@
 import { Suspense } from "react";
-import { getProducts } from "@/shared/api";
 import { getCachedCatalogProducts } from "@/shared/api/server";
 import { FeaturedProducts } from "./featured-products";
 
 async function FeaturedProductsLoader() {
-  const cached = await getCachedCatalogProducts({ page: "1" });
-  const response =
-    cached && !cached.isError && Array.isArray(cached.data) && cached.data.length > 0
-      ? cached
-      : await getProducts({ page: "1" }, { noStore: true });
-
+  const response = await getCachedCatalogProducts({ page: "1" });
   const products = Array.isArray(response?.data) ? response.data : [];
 
   return <FeaturedProducts products={products} />;
