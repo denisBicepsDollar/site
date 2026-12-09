@@ -6,7 +6,7 @@ Backend магазина: Express 5 + Drizzle ORM + PostgreSQL, порт **3000*
 
 ```bash
 # нужен PostgreSQL и переменные окружения
-cp .env.example .env   # заполни CONNECTION_STRING и SECRET_KEY
+cp .env.example .env   # из корня репозитория; заполни CONNECTION_STRING и SECRET_KEY
 
 npm run dev     # из корня: npm run dev:api
 ```
@@ -19,6 +19,8 @@ npm start       # node dist/server.js
 npm run lint
 npm test        # не требует внешней БД (использует PGlite и заглушки)
 ```
+
+Production Docker, миграции, создание администратора и резервное копирование описаны в корневом README.
 
 ## Окружение
 

@@ -1,0 +1,91 @@
+# Isolated smoke environment: never mounts the repository's pgdata or uploads.
+# Used only by tests/docker/smoke.sh, with a unique Compose project name.
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: smoke
+      POSTGRES_PASSWORD: smoke-only-local-password
+      POSTGRES_DB: smoke
+    volumes:
+      - smoke_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smoke -d smoke"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    environment:
+      NODE_ENV: production
+      SERVICE_NAME: api
+      LOG_LEVEL: warn
+      CONNECTION_STRING: postgres://smoke:smoke-only-local-password@db:5432/smoke
+      SECRET_KEY: smoke-only-local-secret
+    volumes:
+      - smoke_images:/app/apps/api/uploads/admin-products
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ping').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  migrate:
+    profiles: [tools]
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      CONNECTION_STRING: postgres://smoke:smoke-only-local-password@db:5432/smoke
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: https://zelenyeusy.ru
+    environment:
+      NODE_ENV: production
+      BACKEND_URL: http://api:3000
+      SITE_URL: https://zelenyeusy.ru
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 10s
+      retries: 30
+  nginx:
+    build:
+      context: ../..
+      dockerfile: infra/nginx/Dockerfile
+    ports:
+      - "127.0.0.1:${SMOKE_HTTP_PORT:-18080}:80"
+      - "127.0.0.1:${SMOKE_HTTPS_PORT:-18443}:443"
+    volumes:
+      - ../../infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${SMOKE_CERTS:?SMOKE_CERTS required}:/etc/letsencrypt:ro
+      - ${SMOKE_ACME:?SMOKE_ACME required}:/var/www/certbot:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+  certbot:
+    profiles: [tools]
+    image: certbot/certbot:latest
+    volumes:
+      - ${SMOKE_CERTS:?SMOKE_CERTS required}:/etc/letsencrypt
+      - ${SMOKE_ACME:?SMOKE_ACME required}:/var/www/certbot
+volumes:
+  smoke_db:
+  smoke_images:

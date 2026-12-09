@@ -1,3 +1,4 @@
+import { forwardedClient } from "@/shared/api/forwarded-client";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
     const res = await fetch(
       `${backendUrl}/api/v1/products/variants/by-ids?${query}`,
       {
+        headers: forwardedClient(request),
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
       },

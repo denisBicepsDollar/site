@@ -163,7 +163,7 @@ export function getStep1ValidationMessage(params: {
   // Для Почты России цена и тариф зависят от индекса получателя.
   if (selectedShippingPath[1] === "russian_post") {
     if (!/^\d{6}$/.test(shippingAddress.postalCode.trim())) {
-      return "Выберите адрес из подсказок, чтобы определить почтовый индекс";
+      return "Укажите почтовый индекс из 6 цифр или выберите адрес из подсказок";
     }
     if (!deliveryMeta?.tariffId) {
       return "Дождитесь расчёта тарифов Почты России и выберите тариф";

@@ -1,40 +1,25 @@
-#!/bin/bash
-set -ex
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
 
-cd ~/zelenyeusy
-
-echo "=== Обновление кода ==="
-if [ -f ".env" ]; then
-    echo "Создаем надежный бэкап .env..."
-    cp .env .env.bak
-else
-    echo "WARN: Локальный .env не найден, бэкапить нечего."
+if [[ "${1:-}" != "--backup-verified" || $# -ne 1 ]]; then
+  echo "Create and verify a database AND uploaded-images backup first." >&2
+  echo "Then run: ./deploy.sh --backup-verified" >&2
+  echo "This script builds the current checkout, stops the API, applies migrations and starts services." >&2
+  exit 2
+fi
+if [[ ! -f .env ]]; then
+  echo "Missing .env; see README.md before deployment." >&2
+  exit 2
 fi
 
-git fetch origin main
-git reset --hard origin/main
-
-if [ -f ".env.bak" ]; then
-    echo "Восстанавливаем .env из бэкапа..."
-    mv .env.bak .env
-fi
-
-echo "=== Сборка админки (React) ==="
-cd back/frontend
-npm ci
-npm run build
-cd ../..
-
-echo "=== Проверка мониторинга ==="
-if docker compose -f docker-compose.monitoring.yml --env-file .env.monitoring ps -q loki grafana alloy | grep -q .; then
-  echo "Мониторинг уже запущен."
-else
-  echo "WARN: Мониторинг не запущен."
-  echo "Запустить вручную: docker compose -f docker-compose.monitoring.yml --env-file .env.monitoring up -d"
-fi
-
-echo "=== Перезапуск Docker-сервисов ==="
-docker compose -f docker-compose.yml up -d --build
-
-echo "=== Очистка старых образов ==="
-docker image prune -f
+# Do not fetch, reset, delete volumes, prune images, or change branches.
+docker compose config -q
+docker compose --profile tools build api web nginx migrate
+docker compose up -d db
+docker compose stop api
+docker compose --profile tools run --rm migrate
+docker compose up -d api web
+# nginx resolves Docker upstream names on startup; refresh after containers are recreated.
+docker compose up -d --force-recreate nginx
+echo "Deployment started. Verify health, logs, TLS, the storefront and the admin login."

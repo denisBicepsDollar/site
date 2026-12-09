@@ -1,3 +1,4 @@
+import { forwardedClient } from "@/shared/api/forwarded-client";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...forwardedClient(request),
       },
       body: JSON.stringify(body),
       cache: "no-store",
